@@ -5,7 +5,7 @@
 - Upstream: https://github.com/openjdk/jdk
 - Branch: https://github.com/openjdk/jdk/tree/master
 - Local executable: `java` (Java 11+ source-file mode; must already be installed and on PATH)
-- Invocation contract: `java --source <temporary .java source file>`
+- Invocation contract: `java <temporary .java source file>`
 
 ZipLang syntax target: `calcutol:java(code)`.
 
