@@ -13,7 +13,7 @@
 
 Doeakland currently catalogs six experimental language adapters: Python, Node.js, Java, C, C++, and Go. Each entry records its upstream repository and exact branch, local executable/toolchain names, no-shell process policy, timeout, cancellation, and manual-install requirement. See [registry/languages.json](registry/languages.json) and the per-language adapter notes under [adapters/](adapters/).
 
-**Important:** Registry metadata and snippets do not by themselves mean a ZipLang runtime host is implemented. Python is the currently executable adapter; Node.js, Java, C, C++, and Go are cataloged as experimental pending their corresponding ZipLang runtime implementations.
+**Runtime status:** ZipLang's experimental v0.3 runtime now has local execution hosts for all six catalogued languages. Each adapter remains experimental; the hosts require a user-installed runtime/toolchain and run with the user's OS permissions (they are not sandboxes).
 
 ## Python adapter
 
@@ -51,7 +51,7 @@ Doeakland is open-source metadata and snippets. It is not a paid API, online cod
 
 ## Consuming the registry from ZipLang
 
-ZipLang looks for `.doeakland/registry/languages.json` in a project, or accepts an explicit `DOEAKLAND_REGISTRY_PATH`. The current ZipLang host executes the Python adapter only and independently validates its fixed no-shell process contract, upstream repository/branch provenance, executable allowlist, and timeout. Node.js, Java, C, C++, and Go remain experimental catalog entries until their corresponding reviewed runtime hosts are merged.
+ZipLang looks for `.doeakland/registry/languages.json` in a project, or accepts an explicit `DOEAKLAND_REGISTRY_PATH`. Its experimental v0.3 runtime executes Python, Node.js, Java, C, C++, and Go adapters and independently validates each adapter's upstream repository/branch, fixed argument contract, executable allowlist, no-shell policy, timeout, cancellation, and output capture. C and C++ are compiled in a temporary directory before execution; Go's automatic toolchain and module downloads are disabled.
 
 To use the repository as a local catalog checkout after the registry is merged:
 
