@@ -9,7 +9,13 @@
 - `snippets/` — reusable source snippets and ZipLang examples, indexed by `snippets/index.json`.
 - `adapters/` — integration notes and contracts for each runtime.
 
-## First language: Python
+## Language catalog
+
+Doeakland currently catalogs six experimental language adapters: Python, Node.js, Java, C, C++, and Go. Each entry records its upstream repository and exact branch, local executable/toolchain names, no-shell process policy, timeout, cancellation, and manual-install requirement. See [registry/languages.json](registry/languages.json) and the per-language adapter notes under [adapters/](adapters/).
+
+**Important:** Registry metadata and snippets do not by themselves mean a ZipLang runtime host is implemented. Python is the currently executable adapter; Node.js, Java, C, C++, and Go are cataloged as experimental pending their corresponding ZipLang runtime implementations.
+
+## Python adapter
 
 | Item | Source |
 |---|---|
@@ -45,7 +51,7 @@ Doeakland is open-source metadata and snippets. It is not a paid API, online cod
 
 ## Consuming the registry from ZipLang
 
-ZipLang looks for `.doeakland/registry/languages.json` in a project, or accepts an explicit `DOEAKLAND_REGISTRY_PATH`. The catalog is parsed as metadata only. The current ZipLang host executes the Python adapter only and independently validates the fixed no-shell process contract, upstream repository/branch provenance, executable allowlist, and timeout. Other language entries remain catalog metadata until their own reviewed runtime hosts exist.
+ZipLang looks for `.doeakland/registry/languages.json` in a project, or accepts an explicit `DOEAKLAND_REGISTRY_PATH`. The current ZipLang host executes the Python adapter only and independently validates its fixed no-shell process contract, upstream repository/branch provenance, executable allowlist, and timeout. Node.js, Java, C, C++, and Go remain experimental catalog entries until their corresponding reviewed runtime hosts are merged.
 
 To use the repository as a local catalog checkout after the registry is merged:
 
