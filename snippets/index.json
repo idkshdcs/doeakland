@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "snippets": [
+    {
+      "id": "python-hello",
+      "language": "python",
+      "title": "Hello from Python",
+      "path": "snippets/python/hello.py",
+      "format": "source",
+      "tags": ["beginner", "console", "hello-world"]
+    },
+    {
+      "id": "ziplang-calcutol-python",
+      "language": "ziplang",
+      "title": "Call Python from ZipLang",
+      "path": "snippets/ziplang/python-hello.zl",
+      "format": "ziplang-source",
+      "tags": ["integration", "python", "calcutol"]
+    }
+  ]
+}
