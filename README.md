@@ -42,3 +42,15 @@ Browse `snippets/index.json`, then copy a snippet into your own project. Snippet
 6. Keep local execution and ZipLang ZIP creation usable offline.
 
 Doeakland is open-source metadata and snippets. It is not a paid API, online code runner, or replacement for the language's upstream project.
+
+## Consuming the registry from ZipLang
+
+ZipLang looks for `.doeakland/registry/languages.json` in a project, or accepts an explicit `DOEAKLAND_REGISTRY_PATH`. The catalog is parsed as metadata only. The current ZipLang host executes the Python adapter only and independently validates the fixed no-shell process contract, upstream repository/branch provenance, executable allowlist, and timeout. Other language entries remain catalog metadata until their own reviewed runtime hosts exist.
+
+To use the repository as a local catalog checkout after the registry is merged:
+
+```sh
+git clone https://github.com/idkshdcs/doeakland .doeakland
+```
+
+ZipLang does not fetch the registry or install language runtimes during program execution; local projects remain offline-capable.
