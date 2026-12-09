@@ -7,7 +7,11 @@
       "title": "Hello from Python",
       "path": "snippets/python/hello.py",
       "format": "source",
-      "tags": ["beginner", "console", "hello-world"]
+      "tags": [
+        "beginner",
+        "console",
+        "hello-world"
+      ]
     },
     {
       "id": "ziplang-calcutol-python",
@@ -15,7 +19,71 @@
       "title": "Call Python from ZipLang",
       "path": "snippets/ziplang/python-hello.zl",
       "format": "ziplang-source",
-      "tags": ["integration", "python", "calcutol"]
+      "tags": [
+        "integration",
+        "python",
+        "calcutol"
+      ]
+    },
+    {
+      "id": "nodejs-hello",
+      "language": "nodejs",
+      "title": "Hello from Node.js",
+      "path": "snippets/nodejs/hello.js",
+      "format": "source",
+      "tags": [
+        "beginner",
+        "console",
+        "hello-world"
+      ]
+    },
+    {
+      "id": "java-hello",
+      "language": "java",
+      "title": "Hello from Java",
+      "path": "snippets/java/Hello.java",
+      "format": "source",
+      "tags": [
+        "beginner",
+        "console",
+        "hello-world"
+      ]
+    },
+    {
+      "id": "c-hello",
+      "language": "c",
+      "title": "Hello from C",
+      "path": "snippets/c/hello.c",
+      "format": "source",
+      "tags": [
+        "beginner",
+        "console",
+        "hello-world"
+      ]
+    },
+    {
+      "id": "cpp-hello",
+      "language": "cpp",
+      "title": "Hello from C++",
+      "path": "snippets/cpp/hello.cpp",
+      "format": "source",
+      "tags": [
+        "beginner",
+        "console",
+        "hello-world"
+      ]
+    },
+    {
+      "id": "go-hello",
+      "language": "go",
+      "title": "Hello from Go",
+      "path": "snippets/go/hello.go",
+      "format": "source",
+      "tags": [
+        "beginner",
+        "console",
+        "hello-world"
+      ]
     }
   ]
 }
