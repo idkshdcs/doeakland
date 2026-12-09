@@ -1,12 +1,13 @@
 # Doeakland Java adapter
 
-**Status:** Experimental registry contract; ZipLang runtime integration is pending review.
+**Status:** Experimental; implemented by ZipLang's local v0.3 runtime host.
 
 - Upstream: https://github.com/openjdk/jdk
 - Branch: https://github.com/openjdk/jdk/tree/master
-- Local executable: `java` (Java 11+ source-file mode; must already be installed and on PATH)
-- Invocation contract: `java <temporary .java source file>`
+- Local runtime: `java` from JDK 11+ (must already be installed and on PATH)
+- Invocation: `java <temporary .java source file>`
+- ZipLang syntax: `calcutol:java(code)`
 
-ZipLang syntax target: `calcutol:java(code)`.
+ZipLang writes source to a temporary `Main.java` file and uses Java source-file mode. If a public class is declared, its name must be `Main`. The temporary directory is removed after success, failure, timeout, or cancellation.
 
-The future host must create a uniquely named temporary source file, execute Java source-file mode without a shell, and clean up the temporary file on success, failure, timeout, or cancellation. It must enforce bounded stdout/stderr and a 30-second timeout. Java code inherits the current user's OS permissions. No runtime download or automatic installation is permitted.
+The host disables shell execution, captures stdout/stderr, enforces a 30-second timeout, supports cancellation, limits source to 64 KiB and each output stream to 1 MiB UTF-8. Java code inherits the current user's OS permissions and is not sandboxed. No runtime is downloaded or installed automatically.
