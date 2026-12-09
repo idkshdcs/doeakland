@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "registry": "Doeakland",
+  "languages": [
+    {
+      "id": "python",
+      "displayName": "Python",
+      "status": "experimental",
+      "upstream": {
+        "repository": "https://github.com/python/cpython",
+        "branch": "main",
+        "branchUrl": "https://github.com/python/cpython/tree/main"
+      },
+      "runtime": {
+        "executables": {
+          "windows": ["python"],
+          "linux": ["python3", "python"],
+          "macos": ["python3", "python"]
+        },
+        "arguments": ["-c", "{code}"],
+        "automaticInstall": false
+      },
+      "ziplang": {
+        "syntax": "calcutol:python(code)",
+        "minimumVersion": "0.3.0",
+        "adapterStatus": "experimental"
+      },
+      "execution": {
+        "mode": "local-child-process",
+        "shell": false,
+        "timeoutSeconds": 30,
+        "captures": ["stdout", "stderr"],
+        "supportsCancellation": true,
+        "inheritsUserPermissions": true
+      },
+      "documentation": "https://github.com/idkshdcs/doeakland/blob/main/adapters/python/README.md"
+    }
+  ]
+}
