@@ -1,0 +1,3 @@
+calcutol:python("""
+print("Hello from Python through ZipLang")
+""")
