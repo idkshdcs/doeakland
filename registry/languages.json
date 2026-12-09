@@ -13,11 +13,22 @@
       },
       "runtime": {
         "executables": {
-          "windows": ["python"],
-          "linux": ["python3", "python"],
-          "macos": ["python3", "python"]
+          "windows": [
+            "python"
+          ],
+          "linux": [
+            "python3",
+            "python"
+          ],
+          "macos": [
+            "python3",
+            "python"
+          ]
         },
-        "arguments": ["-c", "{code}"],
+        "arguments": [
+          "-c",
+          "{code}"
+        ],
         "automaticInstall": false
       },
       "ziplang": {
@@ -29,11 +40,248 @@
         "mode": "local-child-process",
         "shell": false,
         "timeoutSeconds": 30,
-        "captures": ["stdout", "stderr"],
+        "captures": [
+          "stdout",
+          "stderr"
+        ],
         "supportsCancellation": true,
         "inheritsUserPermissions": true
       },
       "documentation": "https://github.com/idkshdcs/doeakland/blob/main/adapters/python/README.md"
+    },
+    {
+      "id": "nodejs",
+      "displayName": "Node.js",
+      "status": "experimental",
+      "upstream": {
+        "repository": "https://github.com/nodejs/node",
+        "branch": "main",
+        "branchUrl": "https://github.com/nodejs/node/tree/main"
+      },
+      "runtime": {
+        "executables": {
+          "windows": [
+            "node"
+          ],
+          "linux": [
+            "node"
+          ],
+          "macos": [
+            "node"
+          ]
+        },
+        "arguments": [
+          "-e",
+          "{code}"
+        ],
+        "automaticInstall": false
+      },
+      "ziplang": {
+        "syntax": "calcutol:nodejs(code)",
+        "minimumVersion": "0.3.0",
+        "adapterStatus": "experimental"
+      },
+      "execution": {
+        "mode": "local-child-process",
+        "shell": false,
+        "timeoutSeconds": 30,
+        "captures": [
+          "stdout",
+          "stderr"
+        ],
+        "supportsCancellation": true,
+        "inheritsUserPermissions": true
+      },
+      "documentation": "https://github.com/idkshdcs/doeakland/blob/main/adapters/nodejs/README.md"
+    },
+    {
+      "id": "java",
+      "displayName": "Java",
+      "status": "experimental",
+      "upstream": {
+        "repository": "https://github.com/openjdk/jdk",
+        "branch": "master",
+        "branchUrl": "https://github.com/openjdk/jdk/tree/master"
+      },
+      "runtime": {
+        "executables": {
+          "windows": [
+            "java"
+          ],
+          "linux": [
+            "java"
+          ],
+          "macos": [
+            "java"
+          ]
+        },
+        "arguments": [
+          "--source",
+          "{source}"
+        ],
+        "automaticInstall": false
+      },
+      "ziplang": {
+        "syntax": "calcutol:java(code)",
+        "minimumVersion": "0.3.0",
+        "adapterStatus": "experimental"
+      },
+      "execution": {
+        "mode": "local-child-process",
+        "shell": false,
+        "timeoutSeconds": 30,
+        "captures": [
+          "stdout",
+          "stderr"
+        ],
+        "supportsCancellation": true,
+        "inheritsUserPermissions": true
+      },
+      "documentation": "https://github.com/idkshdcs/doeakland/blob/main/adapters/java/README.md"
+    },
+    {
+      "id": "c",
+      "displayName": "C",
+      "status": "experimental",
+      "upstream": {
+        "repository": "https://github.com/gcc-mirror/gcc",
+        "branch": "master",
+        "branchUrl": "https://github.com/gcc-mirror/gcc/tree/master"
+      },
+      "runtime": {
+        "executables": {
+          "windows": [
+            "gcc",
+            "clang"
+          ],
+          "linux": [
+            "gcc",
+            "clang"
+          ],
+          "macos": [
+            "clang",
+            "gcc"
+          ]
+        },
+        "arguments": [
+          "{source}",
+          "-o",
+          "{output}"
+        ],
+        "automaticInstall": false
+      },
+      "ziplang": {
+        "syntax": "calcutol:c(code)",
+        "minimumVersion": "0.3.0",
+        "adapterStatus": "experimental"
+      },
+      "execution": {
+        "mode": "local-child-process",
+        "shell": false,
+        "timeoutSeconds": 30,
+        "captures": [
+          "stdout",
+          "stderr"
+        ],
+        "supportsCancellation": true,
+        "inheritsUserPermissions": true
+      },
+      "documentation": "https://github.com/idkshdcs/doeakland/blob/main/adapters/c/README.md"
+    },
+    {
+      "id": "cpp",
+      "displayName": "C++",
+      "status": "experimental",
+      "upstream": {
+        "repository": "https://github.com/gcc-mirror/gcc",
+        "branch": "master",
+        "branchUrl": "https://github.com/gcc-mirror/gcc/tree/master"
+      },
+      "runtime": {
+        "executables": {
+          "windows": [
+            "g++",
+            "clang++"
+          ],
+          "linux": [
+            "g++",
+            "clang++"
+          ],
+          "macos": [
+            "clang++",
+            "g++"
+          ]
+        },
+        "arguments": [
+          "-std=c++20",
+          "{source}",
+          "-o",
+          "{output}"
+        ],
+        "automaticInstall": false
+      },
+      "ziplang": {
+        "syntax": "calcutol:cpp(code)",
+        "minimumVersion": "0.3.0",
+        "adapterStatus": "experimental"
+      },
+      "execution": {
+        "mode": "local-child-process",
+        "shell": false,
+        "timeoutSeconds": 30,
+        "captures": [
+          "stdout",
+          "stderr"
+        ],
+        "supportsCancellation": true,
+        "inheritsUserPermissions": true
+      },
+      "documentation": "https://github.com/idkshdcs/doeakland/blob/main/adapters/cpp/README.md"
+    },
+    {
+      "id": "go",
+      "displayName": "Go",
+      "status": "experimental",
+      "upstream": {
+        "repository": "https://github.com/golang/go",
+        "branch": "master",
+        "branchUrl": "https://github.com/golang/go/tree/master"
+      },
+      "runtime": {
+        "executables": {
+          "windows": [
+            "go"
+          ],
+          "linux": [
+            "go"
+          ],
+          "macos": [
+            "go"
+          ]
+        },
+        "arguments": [
+          "run",
+          "{source}"
+        ],
+        "automaticInstall": false
+      },
+      "ziplang": {
+        "syntax": "calcutol:go(code)",
+        "minimumVersion": "0.3.0",
+        "adapterStatus": "experimental"
+      },
+      "execution": {
+        "mode": "local-child-process",
+        "shell": false,
+        "timeoutSeconds": 30,
+        "captures": [
+          "stdout",
+          "stderr"
+        ],
+        "supportsCancellation": true,
+        "inheritsUserPermissions": true
+      },
+      "documentation": "https://github.com/idkshdcs/doeakland/blob/main/adapters/go/README.md"
     }
   ]
 }
