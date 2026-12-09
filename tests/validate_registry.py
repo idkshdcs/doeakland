@@ -17,10 +17,9 @@ def github_url(value, *, repository=False):
     require(parsed.hostname == "github.com", f"URL must point to github.com: {value}")
     require(not parsed.query and not parsed.fragment, f"URL must not contain query/fragment: {value}")
     parts = [part for part in parsed.path.split("/") if part]
-    require(len(parts) == (2 if repository else 2), f"Unexpected GitHub URL path: {value}")
-    if repository:
-        require(all(part not in (".", "..") for part in parts), f"Invalid repository URL: {value}")
-    return parsed
+    require(len(parts) == 2 if repository else len(parts) >= 2,
+            f"Unexpected GitHub URL path: {value}")
+    require(all(part not in (".", "..") for part in parts), f"Invalid GitHub URL path: {value}")
 
 
 def load_json(path):
@@ -54,9 +53,9 @@ for language in registry.get("languages", []):
     branch = upstream["branch"]
     require(isinstance(branch, str) and branch and not branch.startswith("/") and
             ".." not in branch.split("/"), f"{language_id}: invalid upstream branch")
-    expected_branch_url = repository.rstrip("/") + "/tree/" + branch
-    require(upstream["branchUrl"] == expected_branch_url,
+    require(upstream["branchUrl"] == repository.rstrip("/") + "/tree/" + branch,
             f"{language_id}: branch URL mismatch")
+    github_url(upstream["branchUrl"])
 
     runtime = language["runtime"]
     require(runtime["automaticInstall"] is False,
@@ -73,7 +72,8 @@ for language in registry.get("languages", []):
         require(isinstance(names, list) and names,
                 f"{language_id}: executable list for {platform} is required")
         for name in names:
-            require(isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_.+-]+", name),
+            require(isinstance(name, str) and
+                    re.fullmatch(r"[A-Za-z0-9_.+-]+", name) is not None,
                     f"{language_id}: executable must be a bare command name, not a path: {name!r}")
 
     ziplang = language["ziplang"]
@@ -89,8 +89,8 @@ for language in registry.get("languages", []):
             f"{language_id}: only local-child-process mode is permitted")
     require(execution.get("shell") is False,
             f"{language_id}: shell execution must be disabled")
-    require(isinstance(execution.get("timeoutSeconds"), int) and
-            1 <= execution["timeoutSeconds"] <= 300,
+    timeout = execution.get("timeoutSeconds")
+    require(isinstance(timeout, int) and not isinstance(timeout, bool) and 1 <= timeout <= 300,
             f"{language_id}: timeoutSeconds must be between 1 and 300")
     require(execution.get("supportsCancellation") is True,
             f"{language_id}: cancellation support is required")
@@ -98,9 +98,7 @@ for language in registry.get("languages", []):
             f"{language_id}: permission inheritance must be explicit")
     require(set(execution.get("captures", [])) >= {"stdout", "stderr"},
             f"{language_id}: stdout and stderr capture are required")
-
-    documentation = language.get("documentation", "")
-    github_url(documentation)
+    github_url(language.get("documentation", ""))
 
 
 require(bool(languages), "registry must contain at least one language")
