@@ -308,7 +308,10 @@ class Interpreter:
                     self._env_types[id(local)] = dict(self._env_types.get(id(env), {}))
                     local[s[2]] = {"code":"DOE100","message":str(exc)}
                     self._env_types[id(local)][s[2]] = "obj"
-                    self._exec(s[3], local, file)
+                    try:
+                        self._exec(s[3], local, file)
+                    finally:
+                        self._env_types.pop(id(local), None)
 
     def _bounded_range(self, start, end, step, line):
         count = 0; value = start
