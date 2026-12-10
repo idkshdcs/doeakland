@@ -112,7 +112,7 @@ for language in registry.get("languages", []):
             f"{language_id}: minimumVersion is required")
     require(ziplang.get("adapterStatus") == "supported",
             f"{language_id}: release 0.202 ZipLang adapter must be supported")
-    require(ziplang.get("minimumVersion") == "0.3.0",
+    require(ziplang.get("minimumVersion") == "0.3.1",
             f"{language_id}: minimum ZipLang runtime must be 0.3.0")
 
     execution = language["execution"]
