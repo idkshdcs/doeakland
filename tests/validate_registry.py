@@ -30,9 +30,11 @@ registry = load_json(ROOT / "registry/languages.json")
 snippets = load_json(ROOT / "snippets/index.json")
 schema = load_json(ROOT / "spec/adapter.schema.json")
 registry_schema = load_json(ROOT / "spec/registry.schema.json")
+release_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 
 require(registry.get("schemaVersion") == 2, "unsupported registry schemaVersion")
 require(registry.get("version") == "0.202", "Doeakland release version must be 0.202")
+require(release_version == registry.get("version"), "VERSION and registry release version must match")
 require(registry_schema.get("properties", {}).get("version", {}).get("const") == "0.202",
         "registry schema must pin the current release version")
 require(registry.get("registry") == "Doeakland", "registry identity must be Doeakland")
