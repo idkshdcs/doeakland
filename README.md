@@ -1,6 +1,6 @@
 # Doeakland
 
-**Doeakland 0.202 is the versioned home repository for supported language integrations, adapter metadata, and reusable code snippets.** It is the catalog and shared source of truth for the Doeakland ecosystem; tools such as ZipLang can consume its manifests without making Doeakland a cloud runtime.
+**Doeakland is an independent, local-first programming language and ecosystem. Release 0.202 currently provides the adapter catalog, verified-library tooling, and Docker-backed sandbox CLI. The language grammar and runtime are being specified and implemented in stages; this PR records the proposed grammar and direct-runtime contract without claiming the complete language has shipped.
 
 ## What lives here
 
@@ -8,12 +8,16 @@
 - `spec/adapter.schema.json` — schema for language adapter entries.
 - `snippets/` — reusable source snippets and ZipLang examples, indexed by `snippets/index.json`.
 - `adapters/` — integration notes and contracts for each runtime.
+- `src/doeakland/` — Python 3.11+ CLI for verified libraries and Docker-backed sandbox execution.
+- `docs/LIBRARIES.md` and `docs/SANDBOX.md` — library format and sandbox security contract.
+- `docs/DOEAKLAND_LANGUAGE.md` — language vocabulary, proposed grammar, and direct-runtime contract.
+- `docs/KEY_SYSTEM.md` — one-month product-scoped key, IP binding, renewal, and launcher contract.
 
 ## Language catalog
 
-Doeakland 0.202 publishes six `supported` adapters: Python, Node.js, Java, C, C++, and Go. The registry uses schema version 2 and declares release version `0.202` independently from its schema version. Each entry records its upstream repository and exact branch, local executable/toolchain names, no-shell process policy, timeout, cancellation, and manual-install requirement. See [registry/languages.json](registry/languages.json) and the per-language adapter notes under [adapters/](adapters/).
+Doeakland 0.202's legacy adapter catalog publishes six `supported` entries for ZipLang's `calcutol` path: Python, Node.js, Java, C, C++, and Go. This is separate from Doeakland's direct-runtime proposal. The registry uses schema version 2 and declares release version `0.202` independently from its schema version. Each entry records its upstream repository and exact branch, local executable/toolchain names, no-shell process policy, timeout, cancellation, and manual-install requirement. See [registry/languages.json](registry/languages.json) and the per-language adapter notes under [adapters/](adapters/).
 
-**Runtime contract:** ZipLang 0.3.1 consumes this versioned registry and routes all six languages through one adapter execution host. Each adapter requires a user-installed runtime/toolchain, uses a no-shell process contract, and inherits the user's OS permissions; it is not a sandbox.
+**Runtime contract:** ZipLang 0.3.1 consumes the six-language adapter catalog. Doeakland also provides a separate Docker-backed sandbox runner. The legacy ZipLang adapter path remains local child-process execution and is not sandboxed unless the Doeakland sandbox is explicitly used.
 
 ## Supported adapters
 
@@ -47,6 +51,28 @@ print("Hello from Python")
 
 This calls a Python executable already installed on the user's machine. It does not download CPython or run code on a Doeakland server. ZipLang starts the runtime as a child process, captures output, supports cancellation, and enforces a 30-second limit. Foreign code inherits the current user's operating-system permissions; only trusted code should be run.
 
+## Doeakland direct runtimes (proposed)
+
+Doeakland source/runtime is intended to execute these languages directly, without ZipLang's calcutol adapter syntax:
+
+| Language | File type | Runtime |
+|---|---|---|
+| Python | .py | Installed python / python3 |
+| Batch | .bat / .cmd | Windows cmd.exe (Windows only) |
+| PowerShell | .ps1 | pwsh or powershell.exe |
+
+Example source-level proposal:
+
+~~~doe
+run python "scripts/task.py"
+run batch "scripts/build.bat"
+run powershell "scripts/deploy.ps1"
+~~~
+
+This direct-runtime path is separate from the six-language legacy adapter catalog above. It requires a Doeakland-scoped monthly key. Batch and PowerShell inherit the current user's OS permissions and are not a sandbox. The source grammar and runtime are proposed, not shipped as a complete stable implementation.
+
+See [Doeakland language specification](docs/DOEAKLAND_LANGUAGE.md) and [monthly key contract](docs/KEY_SYSTEM.md).
+
 ## Use snippets
 
 Browse `snippets/index.json`, then copy a snippet into your own project. Snippets are source examples, not auto-run install scripts.
@@ -60,7 +86,7 @@ Browse `snippets/index.json`, then copy a snippet into your own project. Snippet
 5. The registry is data; it is not executable code and does not grant extra permissions.
 6. Keep local execution and ZipLang ZIP creation usable offline.
 
-Doeakland is open-source metadata and snippets. It is not a paid API, online code runner, or replacement for the language's upstream project.
+Doeakland is an open-source language project and local toolchain. The current release does not yet claim a complete stable lexer/parser/runtime. The proposed direct-runtime set for Doeakland source is Python, Windows Batch, and PowerShell; see [the language specification](docs/DOEAKLAND_LANGUAGE.md).
 
 ## Consuming the registry from ZipLang
 
@@ -72,4 +98,32 @@ To use the repository as a local catalog checkout after the registry is merged:
 git clone https://github.com/idkshdcs/doeakland .doeakland
 ```
 
-ZipLang does not fetch the registry or install language runtimes during program execution; local projects remain offline-capable.
+ZipLang does not fetch the registry or install language runtimes during program execution. Existing calcutol calls remain the no-monthly-key compatibility path. All standalone Doeakland product operations (language execution, direct runtimes, verified-library operations, and the Docker sandbox) require a Doeakland-scoped monthly entitlement; only help and authentication/bootstrap commands are exempt. See [the key system contract](docs/KEY_SYSTEM.md).
+
+## Doeakland CLI: libraries and sandbox
+
+Install from this repository with Python 3.11+:
+
+```sh
+python -m pip install .
+```
+
+Create a library and verify its SHA-256 manifest:
+
+```sh
+doeakland library create ./src ./dist/example.dlib --name example --version 1.0.0
+doeakland library verify ./dist/example.dlib
+```
+
+Run foreign-language source in the Docker sandbox (images must already be present locally):
+
+```sh
+doeakland sandbox run --language python ./main.py
+doeakland sandbox run --language nodejs ./main.js
+doeakland sandbox run --language java ./Main.java
+doeakland sandbox run --language c ./main.c
+doeakland sandbox run --language cpp ./main.cpp
+doeakland sandbox run --language go ./main.go
+```
+
+The sandbox refuses to fall back to host execution. It disables networking, mounts source read-only, uses a read-only container root, drops Linux capabilities, applies memory/CPU/process/time limits, and requires preloaded images (`--pull=never`). See [the sandbox contract](docs/SANDBOX.md) and [library format](docs/LIBRARIES.md).
