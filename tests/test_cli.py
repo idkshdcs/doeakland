@@ -61,8 +61,8 @@ class LibraryTests(unittest.TestCase):
         code = "import sys; print('out'); print('err', file=sys.stderr)"
         returncode, stdout, stderr = _capture_bounded([sys.executable, "-c", code], 5)
         self.assertEqual(returncode, 0)
-        self.assertEqual(stdout, b"out\\n")
-        self.assertEqual(stderr, b"err\\n")
+        self.assertEqual(stdout, b"out\n")
+        self.assertEqual(stderr, b"err\n")
 
     def test_bounded_capture_stops_stdout_overflow(self):
         code = "import sys; sys.stdout.write('x' * (1024 * 1024 + 1)); sys.stdout.flush()"
