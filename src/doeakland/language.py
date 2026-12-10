@@ -219,7 +219,7 @@ def _batch_command(target: Path) -> list[str]:
         raise DoeaklandRuntimeError(
             "DOE125: Batch script paths containing '%' are not supported because cmd.exe expands percent variables."
         )
-    return ["cmd.exe", "/d", "/v:off", "/s", "/c", f'""{raw_path}""']
+    return ["cmd.exe", "/d", "/v:off", "/c", f'call "{raw_path}"']
 
 
 class _Return(Exception):
