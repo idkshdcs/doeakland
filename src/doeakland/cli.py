@@ -12,6 +12,7 @@ import sys
 from typing import Any
 
 from .language import DoeaklandRuntimeError, DoeaklandSyntaxError, Interpreter, Parser, run_file
+from .keys import EntitlementError, load_token, remove_token, require_entitlement, save_token, verify_token
 
 VERSION = "0.202"
 MANIFEST = "doeakland.library.json"
@@ -263,6 +264,11 @@ def build_parser() -> argparse.ArgumentParser:
     create.add_argument("--version", required=True)
     verify = library_sub.add_parser("verify")
     verify.add_argument("library", type=Path)
+    key = sub.add_parser("key", help="Manage the Doeakland monthly entitlement")
+    key_sub = key.add_subparsers(dest="key_command", required=True)
+    key_sub.add_parser("install", help="Install a signed key into the OS credential store")
+    key_sub.add_parser("status", help="Show entitlement status without revealing the key")
+    key_sub.add_parser("remove", help="Remove the locally stored key")
     sandbox = sub.add_parser("sandbox", help="Run supported foreign-language source inside Docker isolation")
     sandbox_sub = sandbox.add_subparsers(dest="sandbox_command", required=True)
     run = sandbox_sub.add_parser("run")
@@ -276,6 +282,26 @@ def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
     try:
+        if args.command == "key":
+            if args.key_command == "install":
+                import getpass
+                token = getpass.getpass("Paste Doeakland monthly key (input hidden): ").strip()
+                claims = verify_token(token)
+                save_token(token)
+                print(f"Installed Doeakland entitlement; expires at Unix time {claims['exp']}.")
+                return 0
+            if args.key_command == "status":
+                token = load_token()
+                if not token:
+                    print("No Doeakland key installed.")
+                    return 1
+                claims = verify_token(token)
+                print(f"VALID: Doeakland entitlement; expires at Unix time {claims['exp']}.")
+                return 0
+            if args.key_command == "remove":
+                remove_token()
+                print("Removed the locally stored Doeakland key.")
+                return 0
         if args.command == "version":
             print(f"Doeakland {VERSION}")
             return 0
@@ -289,21 +315,21 @@ def main() -> int:
         if args.command == "run":
             run_file(args.source)
             return 0
-        if args.command == "library" and args.library_command == "create":
+        if args.command == "library" and args.library_command == "create":\n            require_entitlement()
             create_library(args.source, args.destination, args.name, args.version)
             count = verify_library(args.destination)
             print(f"Verified Doeakland library {args.name}@{args.version}: {count} files")
             return 0
-        if args.command == "library" and args.library_command == "verify":
+        if args.command == "library" and args.library_command == "verify":\n            require_entitlement()
             count = verify_library(args.library)
             print(f"VERIFIED: {args.library} ({count} files)")
             return 0
-        if args.command == "sandbox" and args.sandbox_command == "run":
+        if args.command == "sandbox" and args.sandbox_command == "run":\n            require_entitlement()
             if not 1 <= args.timeout <= 60:
                 raise DoeaklandError("Sandbox timeout must be between 1 and 60 seconds.")
             return sandbox_run(args.language, args.source, args.timeout)
         parser.error("Unknown command")
-    except (DoeaklandError, DoeaklandRuntimeError, DoeaklandSyntaxError, OSError, ValueError) as exc:
+    except (DoeaklandError, DoeaklandRuntimeError, DoeaklandSyntaxError, EntitlementError, OSError, ValueError) as exc:
         print(f"[Doeakland Error] {exc}", file=sys.stderr)
         return 1
     return 0
