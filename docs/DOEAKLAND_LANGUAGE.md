@@ -12,7 +12,7 @@ Doeakland is an independent language. It is not Python syntax, not a ZipLang dia
 - Source is UTF-8. Braces delimit blocks.
 - Strings use double quotes and support escaped quote, backslash, newline, carriage return, and tab.
 - Comments begin with # and continue to the end of the line.
-- Expressions use conventional precedence: unary, multiplicative, additive, comparison, equality, logical AND, logical OR.
+- Expressions use conventional precedence: unary, multiplicative, additive, comparison, equality, logical AND, logical OR. Logical AND/OR require boolean operands and short-circuit from left to right.
 - A semicolon is optional between complete statements on separate lines; inside a single line it separates statements.
 - Diagnostics include file, line, column, and a stable diagnostic code.
 - Implement a real Doeakland lexer/parser. Do not translate source by regex replacement into Python or ZipLang.
@@ -188,7 +188,7 @@ The current CLI implements the following subset through a real lexer, parser, AS
 - UTF-8 lexing, line comments, source-positioned syntax diagnostics.
 - Typed `let` declarations for `num`, `str`, `bool`, `arr`, and `obj`; assignment preserves runtime values.
 - `ut`, `rit/re`, inclusive `riot` (including explicit `step`), array-only `valo`, typed `fun` and `ret`.
-- Array and object literals, indexing, object member reads, arithmetic/comparison/logical expressions.
+- Array and object literals, indexing, object member reads, arithmetic/comparison/logical expressions; logical AND/OR use strict booleans and short-circuit evaluation.
 - Project-root-confined `.doe` imports, `try/err`, and direct Python/Batch/PowerShell process launch statements.
 - A global execution-step limit, loop limit, and function call-depth limit.
 
