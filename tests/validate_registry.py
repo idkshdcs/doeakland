@@ -78,6 +78,9 @@ for language in registry.get("languages", []):
     }
     require(runtime.get("arguments") == expected_arguments.get(language_id),
             f"{language_id}: fixed runtime argument contract mismatch")
+    expected_transport = "argument" if language_id in {"python", "nodejs"} else "temporary-file"
+    require(runtime.get("sourceTransport") == expected_transport,
+            f"{language_id}: source transport contract mismatch")
     executables = runtime.get("executables")
     require(isinstance(executables, dict) and
             set(executables) == {"windows", "linux", "macos"},
@@ -124,6 +127,14 @@ for language in registry.get("languages", []):
             f"{language_id}: cancellation support is required")
     require(execution.get("inheritsUserPermissions") is True,
             f"{language_id}: permission inheritance must be explicit")
+    require(execution.get("maxSourceBytes") == 65536,
+            f"{language_id}: source size limit must be 64 KiB")
+    require(execution.get("maxOutputBytesPerStream") == 1048576,
+            f"{language_id}: output limit must be 1 MiB per stream")
+    require(execution.get("outputEncoding") == "utf-8",
+            f"{language_id}: output encoding must be UTF-8")
+    require(execution.get("workingDirectory") == "project",
+            f"{language_id}: adapter working directory must be the project")
     require(set(execution.get("captures", [])) >= {"stdout", "stderr"},
             f"{language_id}: stdout and stderr capture are required")
     github_url(language.get("documentation", ""))
