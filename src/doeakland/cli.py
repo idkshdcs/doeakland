@@ -9,7 +9,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 from typing import Any
 
 VERSION = "0.202"
@@ -23,8 +22,8 @@ LANGUAGES: dict[str, tuple[str, list[str], list[str]]] = {
     "python": ("python:3.13-alpine", ["python", "{source}"], [".py"]),
     "nodejs": ("node:22-alpine", ["node", "{source}"], [".js", ".mjs", ".cjs"]),
     "java": ("eclipse-temurin:21-jdk-alpine", ["java", "-Dfile.encoding=UTF-8", "{source}"], [".java"]),
-    "c": ("gcc:14", ["sh", "-c", "gcc /src/$SRC -O2 -o /tmp/program && /tmp/program"], [".c"]),
-    "cpp": ("gcc:14", ["sh", "-c", "g++ -std=c++20 /src/$SRC -O2 -o /tmp/program && /tmp/program"], [".cc", ".cpp", ".cxx"]),
+    "c": ("gcc:14", ["sh", "-c", 'gcc "/src/$SRC" -O2 -o /tmp/program && /tmp/program'], [".c"]),
+    "cpp": ("gcc:14", ["sh", "-c", 'g++ -std=c++20 "/src/$SRC" -O2 -o /tmp/program && /tmp/program'], [".cc", ".cpp", ".cxx"]),
     "go": ("golang:1.24-alpine", ["go", "run", "{source}"], [".go"]),
 }
 
@@ -127,6 +126,8 @@ def verify_library(library: Path) -> int:
         raise DoeaklandError(f"Invalid library manifest: {exc}") from exc
     if not isinstance(manifest, dict) or set(manifest) != {"format", "formatVersion", "producer", "name", "version", "files"}:
         raise DoeaklandError("Manifest fields do not match the Doeakland library v1 contract.")
+    if set(item.name for item in root.iterdir()) != {MANIFEST, "files"}:
+        raise DoeaklandError("Library root must contain only the manifest and files/ payload.")
     if manifest["format"] != "doeakland-library" or manifest["formatVersion"] != 1:
         raise DoeaklandError("Unsupported library format or version.")
     if manifest["producer"] != {"name": "Doeakland", "version": VERSION}:
@@ -152,6 +153,11 @@ def verify_library(library: Path) -> int:
         if not isinstance(entry["sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]):
             raise DoeaklandError(f"Invalid SHA-256 for {relative}")
         expected[relative] = (entry["size"], entry["sha256"])
+    for relative in expected:
+        parts = PurePosixPath(relative).parts
+        for index in range(1, len(parts)):
+            if PurePosixPath(*parts[:index]).as_posix() in expected:
+                raise DoeaklandError(f"File/directory path collision: {relative}")
     actual: set[str] = set()
     payload = root / "files"
     if not payload.is_dir() or payload.is_symlink():
