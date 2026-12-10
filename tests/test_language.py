@@ -89,6 +89,28 @@ try {
         self.assertEqual(len(output), 4)
         self.assertAlmostEqual(output[-1], 0.3)
 
+
+    def test_logical_operators_short_circuit(self):
+        output = self.run_source("""
+fun side-effect-ru() -> bool {
+    ut("evaluated")
+    ret true
+}
+let and-result-ru: bool = false && side-effect-ru()
+let or-result-ru: bool = true || side-effect-ru()
+ut(and-result-ru)
+ut(or-result-ru)
+""")
+        self.assertEqual(output, [False, True])
+
+    def test_logical_operators_require_boolean_operands(self):
+        with self.assertRaisesRegex(DoeaklandRuntimeError, "requires bool operands"):
+            self.run_source("let invalid-ru: bool = 1 && true")
+
+    def test_logical_right_operand_is_checked_when_evaluated(self):
+        with self.assertRaisesRegex(DoeaklandRuntimeError, "requires bool operands"):
+            self.run_source("let invalid-ru: bool = true && 1")
+
     def test_return_outside_function_has_diagnostic(self):
         with self.assertRaisesRegex(DoeaklandRuntimeError, "outside a function"):
             self.run_source("ret 3")
