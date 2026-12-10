@@ -100,6 +100,7 @@ def reset(body:IssueRequest,request:Request,x_issuer_admin:str|None=Header(defau
 @app.post("/api/keys/verify")
 def verify(body:VerifyRequest,request:Request):
     claims=_decode(body.token); now=int(time.time())
+    if claims.get("product")!=body.product: raise HTTPException(status_code=403,detail="Key is scoped to a different product")
     if claims.get("installation_id")!=body.installation_id: raise HTTPException(status_code=403,detail="Key is bound to another installation")
     if claims.get("ip")!=_client_ip(request): raise HTTPException(status_code=403,detail="Public IP changed; explicit recovery is required")
     if type(claims.get("exp")) is not int or claims["exp"]<=now: raise HTTPException(status_code=403,detail="Key expired")
