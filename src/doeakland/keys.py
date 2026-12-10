@@ -27,7 +27,7 @@ def installation_id() -> str:
     if sys.platform == "win32":
         try:
             import winreg
-            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\\Microsoft\\Cryptography") as key:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography") as key:
                 value, _ = winreg.QueryValueEx(key, "MachineGuid")
             if isinstance(value, str) and value.strip():
                 return value.strip().lower()
@@ -48,7 +48,7 @@ def installation_id() -> str:
                 capture_output=True, text=True, timeout=3, check=True,
             )
             import re
-            match = re.search(r'"IOPlatformUUID"\\s*=\\s*"([^"]+)"', result.stdout)
+            match = re.search(r'"IOPlatformUUID"\s*=\s*"([^"]+)"', result.stdout)
             if match:
                 return match.group(1).lower()
         except (OSError, subprocess.SubprocessError):
