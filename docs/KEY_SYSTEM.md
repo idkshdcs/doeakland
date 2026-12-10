@@ -87,3 +87,21 @@ The launcher is not an authentication system. The CLI and issuer perform cryptog
 | doeakland auth status | Same status contract for Doeakland |
 
 The commands above are the required interface, not a claim that all command handlers or the remote service are already implemented.
+
+
+## Implementation status — 2026-12-10
+
+Implemented in the Doeakland CLI:
+- Ed25519 signature verification using the issuer public key supplied through `DOEAKLAND_LICENSE_PUBLIC_KEY` (base64-encoded raw 32-byte public key).
+- Claims checked: `product=doeakland`, integer `iat`, integer future `exp`, and `installation_id` matching the local OS installation identifier.
+- Key installation uses a hidden terminal prompt and the OS credential store via Python `keyring`; status never prints the token.
+- Protected commands: `run`, `library create`, `library verify`, and `sandbox run`.
+
+Still pending before production support:
+- Hosted issuer API, private signing-key custody, issuance, one-month expiry policy, and `resetkey --cd` repository validation.
+- Public-IP binding and explicit recovery/rebinding workflow.
+- Active-process entitlement refresh/enforcement within 10 seconds of expiry.
+- Equivalent independent ZipLang-scope verifier and launcher integration.
+- Deployment, end-to-end tests, and operational monitoring.
+
+A local verifier without a deployed issuer is not a complete licensing system. Never put the Ed25519 private signing key in either public repository or ship it with a CLI.
