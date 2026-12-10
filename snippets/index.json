@@ -84,6 +84,66 @@
         "console",
         "hello-world"
       ]
+    },
+    {
+      "id": "ziplang-calcutol-nodejs",
+      "language": "ziplang",
+      "title": "Call Node.js from ZipLang",
+      "path": "snippets/ziplang/nodejs-hello.zl",
+      "format": "ziplang-source",
+      "tags": [
+        "integration",
+        "nodejs",
+        "calcutol"
+      ]
+    },
+    {
+      "id": "ziplang-calcutol-java",
+      "language": "ziplang",
+      "title": "Call Java from ZipLang",
+      "path": "snippets/ziplang/java-hello.zl",
+      "format": "ziplang-source",
+      "tags": [
+        "integration",
+        "java",
+        "calcutol"
+      ]
+    },
+    {
+      "id": "ziplang-calcutol-c",
+      "language": "ziplang",
+      "title": "Call C from ZipLang",
+      "path": "snippets/ziplang/c-hello.zl",
+      "format": "ziplang-source",
+      "tags": [
+        "integration",
+        "c",
+        "calcutol"
+      ]
+    },
+    {
+      "id": "ziplang-calcutol-cpp",
+      "language": "ziplang",
+      "title": "Call C++ from ZipLang",
+      "path": "snippets/ziplang/cpp-hello.zl",
+      "format": "ziplang-source",
+      "tags": [
+        "integration",
+        "cpp",
+        "calcutol"
+      ]
+    },
+    {
+      "id": "ziplang-calcutol-go",
+      "language": "ziplang",
+      "title": "Call Go from ZipLang",
+      "path": "snippets/ziplang/go-hello.zl",
+      "format": "ziplang-source",
+      "tags": [
+        "integration",
+        "go",
+        "calcutol"
+      ]
     }
   ]
 }
