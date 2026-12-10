@@ -56,7 +56,7 @@ class EntitlementTests(unittest.TestCase):
     def test_rejects_tampered_signature(self):
         token = self.token()
         payload, signature = token.split(".")
-        altered = signature[:-1] + ("A" if signature[-1] != "A" else "B")
+        altered = ("A" if signature[0] != "A" else "B") + signature[1:]
         with self.assertRaises(keys.EntitlementError):
             keys.verify_token(payload + "." + altered)
 
