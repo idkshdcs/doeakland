@@ -105,7 +105,7 @@ class Parser:
             self.take("="); return ("let", name, typ, self.expr(), t.line)
         if self.maybe("rit"):
             self.take("("); cond = self.expr(); self.take(")")
-            yes = self.block(); no = self.block() if self.maybe("re") else []
+            yes = self.block(); self.maybe(";"); no = self.block() if self.maybe("re") else []
             return ("if", cond, yes, no, t.line)
         if self.maybe("riot"):
             name = self.take(kind="ident").value; self.take(":")
@@ -135,7 +135,7 @@ class Parser:
             path = self.take(kind="string").value
             return ("run", runtime, json.loads(path), t.line)
         if self.maybe("try"):
-            body = self.block(); self.take("err")
+            body = self.block(); self.maybe(";"); self.take("err")
             name = self.take(kind="ident").value
             return ("try", body, name, self.block(), t.line)
         if t.kind == "ident" and self.ts[self.i + 1].value == "=":
@@ -154,19 +154,25 @@ class Parser:
             left = self.expr(); self.take(")")
         elif self.maybe("["):
             vals = []
+            while self.maybe(";"): pass
             if self.t.value != "]":
                 while True:
                     vals.append(self.expr())
                     if not self.maybe(","): break
+                    while self.maybe(";"): pass
+            while self.maybe(";"): pass
             self.take("]"); left = ("array", vals)
         elif self.maybe("{"):
             pairs = []
+            while self.maybe(";"): pass
             if self.t.value != "}":
                 while True:
                     key = self.take(kind="ident").value
                     self.take(":")
                     pairs.append((key, self.expr()))
                     if not self.maybe(","): break
+                    while self.maybe(";"): pass
+            while self.maybe(";"): pass
             self.take("}"); left = ("object", pairs)
         elif t.kind == "number":
             self.take(); left = ("lit", float(t.value) if "." in t.value else int(t.value))
@@ -240,7 +246,10 @@ class Interpreter:
                 if name not in env: raise DoeaklandRuntimeError(f"DOE102 {line}: unknown variable {name}")
                 value = self._eval(expr, env, file); env[name] = value
             elif kind == "if":
-                self._exec(s[2] if self._eval(s[1], env, file) is True else s[3], env, file)
+                condition = self._eval(s[1], env, file)
+                if type(condition) is not bool:
+                    raise DoeaklandRuntimeError(f"DOE123 {s[-1]}: rit condition must be bool")
+                self._exec(s[2] if condition else s[3], env, file)
             elif kind == "range":
                 _, name, a, b, step, block, line = s
                 start, end, inc = (self._eval(x, env, file) for x in (a,b,step))
