@@ -143,7 +143,7 @@ for language in registry.get("languages", []):
     github_url(language.get("documentation", ""))
     adapter_doc = ROOT / "adapters" / language_id / "README.md"
     require(adapter_doc.is_file() and
-            "**Status:** Supported in Doeakland 0.202 with ZipLang 0.3.0" in adapter_doc.read_text(encoding="utf-8"),
+            "**Status:** Supported in Doeakland 0.202 with ZipLang 0.3.1" in adapter_doc.read_text(encoding="utf-8"),
             f"{language_id}: adapter documentation must match supported release status")
 
 
