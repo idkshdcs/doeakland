@@ -1,0 +1,10 @@
+let names-ru: arr<str> = ["Ari", "Bo", "Cy"]
+valo name-ru in names-ru {
+    ut(name-ru)
+}
+
+fun double-ru(value-ru: num) -> num {
+    ret value-ru * 2
+}
+
+ut(double-ru(21))
