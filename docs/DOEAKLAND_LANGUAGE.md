@@ -3,7 +3,7 @@
 **Repository release:** 0.202 (unchanged by this specification PR)  
 **Status:** accepted vocabulary plus proposed grammar; implementation is not yet complete.
 
-Doeakland is an independent language. It is not Python syntax, not a ZipLang dialect, and not merely the adapter catalog. ZipLang keeps its own .zl syntax and existing calcutor spelling. A ZipLang project may opt into Doeakland source/runtime features through the authenticated integration described in KEY_SYSTEM.md.
+Doeakland is an independent language. It is not Python syntax, not a ZipLang dialect, and not merely the adapter catalog. ZipLang keeps its own .zl syntax and existing calcutol spelling. A ZipLang project may opt into Doeakland source/runtime features through the authenticated integration described in KEY_SYSTEM.md.
 
 ## 1. Language-wide rules
 
@@ -148,7 +148,7 @@ try {
 
 The err block receives a read-only error object with stable fields such as code, message, and source location. It catches language runtime errors only; process termination, cancellation, and out-of-memory conditions are not catchable in the first release.
 
-## 4. Direct language runtimes (no calcutor)
+## 4. Direct language runtimes (no calcutol)
 
 Doeakland's intended direct-runtime set is deliberately small:
 
@@ -166,18 +166,18 @@ run batch "scripts/build.bat"
 run powershell "scripts/deploy.ps1"
 ~~~
 
-This is a Doeakland run statement, not ZipLang's calcutor adapter syntax. It launches the installed runtime with a fixed argument contract. Batch necessarily executes through cmd.exe; PowerShell executes through pwsh or powershell.exe. These are process boundaries, not security sandboxes. They inherit the current user's permissions unless a separate OS sandbox is enabled. Never run untrusted scripts.
+This is a Doeakland run statement, not ZipLang's calcutol adapter syntax. It launches the installed runtime with a fixed argument contract. Batch necessarily executes through cmd.exe; PowerShell executes through pwsh or powershell.exe. These are process boundaries, not security sandboxes. They inherit the current user's permissions unless a separate OS sandbox is enabled. Never run untrusted scripts.
 
-Python, Batch, and PowerShell are the only direct runtimes in this design. Do not bundle all language toolchains into the default install. ZipLang's existing calcutor adapters continue to support the separate Doeakland 0.202 registry languages (Python, Node.js, Java, C, C++, Go) without being silently migrated to the direct-runtime path.
+Python, Batch, and PowerShell are the only direct runtimes in this design. Do not bundle all language toolchains into the default install. ZipLang's existing calcutol adapters continue to support the separate Doeakland 0.202 registry languages (Python, Node.js, Java, C, C++, Go) without being silently migrated to the direct-runtime path.
 
 ## 5. ZipLang integration and token boundary
 
 - Existing ZipLang .zl syntax and declarative 0.2 projects remain compatible.
-- Existing calcutor:<language>(...) calls keep their current local adapter behavior and do not require the Doeakland monthly token.
+- Existing calcutol:<language>(...) calls keep their current local adapter behavior and do not require the Doeakland monthly token.
 - Doeakland syntax embedded/used through ZipLang, and Doeakland's direct run runtime, require a valid Doeakland-scoped monthly token.
 - A ZipLang-scoped token and a Doeakland-scoped token are distinct. One token cannot be used for both products.
 - Standalone Doeakland use requires the Doeakland entitlement before entering its protected language/runtime features.
-- Token checks must fail closed for protected features, but must not break unrelated ZipLang calcutor execution.
+- Token checks must fail closed for protected features, but must not break unrelated ZipLang calcutol execution.
 
 ## 6. Runtime and security requirements
 
@@ -200,7 +200,7 @@ Doeakland must not be called a stable general-purpose language until all of the 
 3. Interpreter/runtime for every documented language construct.
 4. Python, Batch, and PowerShell launchers with platform-specific tests.
 5. Token client and server-side issuance/validation/revocation.
-6. Compatibility tests for ZipLang .zl and calcutor.
+6. Compatibility tests for ZipLang .zl and calcutol.
 7. Security tests for path handling, process arguments, timeouts, output caps, and token tampering.
 8. Windows and Linux CI; macOS CI for the supported Python path.
 
