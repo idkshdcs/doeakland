@@ -16,6 +16,7 @@ from typing import Any
 SERVICE = "doeakland"
 ACCOUNT = "monthly-entitlement"
 PRODUCT = "doeakland"
+HEARTBEAT_SECONDS = 300
 PUBLIC_KEY_ENV = "DOEAKLAND_LICENSE_PUBLIC_KEY"
 
 
@@ -144,7 +145,7 @@ def _start_watchdog(token: str) -> None:
     stop = threading.Event()
 
     def monitor() -> None:
-        while not stop.wait(10):
+        while not stop.wait(HEARTBEAT_SECONDS):
             try:
                 verify_online(token)
             except Exception as exc:
