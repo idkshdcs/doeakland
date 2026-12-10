@@ -115,6 +115,12 @@ ut(or_result)
         with self.assertRaisesRegex(DoeaklandRuntimeError, "requires bool operands"):
             self.run_source("let invalid-ru: bool = true && 1")
 
+    def test_batch_command_quotes_full_path(self):
+        command = _batch_command(Path("C:/Program Files/project/safe & file.cmd"))
+        self.assertEqual(command[:4], ["cmd.exe", "/d", "/v:off", "/s"])
+        self.assertEqual(command[-2], "/c")
+        self.assertEqual(command[-1], '""C:/Program Files/project/safe & file.cmd""')
+
     def test_batch_command_rejects_percent_expansion_paths(self):
         with self.assertRaisesRegex(DoeaklandRuntimeError, "containing '%'"):
             _batch_command(Path("C:/project/%TEMP%/script.cmd"))
