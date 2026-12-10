@@ -101,7 +101,11 @@ class Parser:
             name = self.take(kind="ident").value
             self.take(":"); typ = self.take(kind="ident").value
             if typ == "arr" and self.maybe("<"):
-                self.take(kind="ident"); self.take(">")
+                element_type = self.take(kind="ident").value
+                self.take(">")
+                if element_type not in ("num", "str", "bool", "arr", "obj"):
+                    raise DoeaklandSyntaxError(f"DOE007 {t.line}:{t.col}: unsupported array element type {element_type}")
+                typ = f"arr<{element_type}>"
             self.take("="); return ("let", name, typ, self.expr(), t.line)
         if self.maybe("rit"):
             self.take("("); cond = self.expr(); self.take(")")
@@ -296,6 +300,18 @@ class Interpreter:
         valid = {"num": lambda x: type(x) in (int,float) and math.isfinite(x),
                  "str": lambda x: isinstance(x,str), "bool": lambda x: type(x) is bool,
                  "arr": lambda x: isinstance(x,list), "obj": lambda x: isinstance(x,dict)}
+        if typ.startswith("arr<") and typ.endswith(">"):
+            element_type = typ[4:-1]
+            if not isinstance(value, list):
+                raise DoeaklandRuntimeError(f"DOE109 {line}: value does not match {typ}")
+            for index, item in enumerate(value):
+                try:
+                    self._type(item, element_type, line)
+                except DoeaklandRuntimeError as exc:
+                    raise DoeaklandRuntimeError(
+                        f"DOE109 {line}: array element at index {index} does not match {element_type}"
+                    ) from exc
+            return
         if typ not in valid: raise DoeaklandRuntimeError(f"DOE108 {line}: unsupported type {typ}")
         if not valid[typ](value): raise DoeaklandRuntimeError(f"DOE109 {line}: value does not match {typ}")
 
