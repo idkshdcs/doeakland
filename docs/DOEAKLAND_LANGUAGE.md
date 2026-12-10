@@ -186,9 +186,9 @@ Python, Batch, and PowerShell are the only direct runtimes in this design. Do no
 The current CLI implements the following subset through a real lexer, parser, AST evaluator, and runtime:
 
 - UTF-8 lexing, line comments, source-positioned syntax diagnostics.
-- Typed `let` declarations for `num`, `str`, `bool`, `arr`, and `obj`; assignment preserves runtime values.
+- Typed `let` declarations for `num`, `str`, `bool`, `arr`, and `obj`; `arr<num>`, `arr<str>`, `arr<bool>`, `arr<arr>`, and `arr<obj>` validate every top-level element at declaration.
 - `ut`, `rit/re`, inclusive `riot` (including explicit `step`), array-only `valo`, typed `fun` and `ret`.
-- Array and object literals, indexing, object member reads, arithmetic/comparison/logical expressions; logical AND/OR use strict booleans and short-circuit evaluation.
+- Array and object literals, indexing, object member reads, arithmetic/comparison/logical expressions; generic array declarations validate element types, and logical AND/OR use strict booleans with short-circuit evaluation.
 - Project-root-confined `.doe` imports, `try/err`, and direct Python/Batch/PowerShell process launch statements.
 - A global execution-step limit, loop limit, and function call-depth limit.
 
