@@ -272,7 +272,10 @@ class Interpreter:
                     local = dict(env)
                     self._env_types[id(local)] = dict(self._env_types.get(id(env), {}))
                     local[name] = value
-                    self._exec(block, local, file)
+                    try:
+                        self._exec(block, local, file)
+                    finally:
+                        self._env_types.pop(id(local), None)
             elif kind == "each":
                 _, name, seq, block, line = s; value = self._eval(seq, env, file)
                 if not isinstance(value, list): raise DoeaklandRuntimeError(f"DOE104 {line}: valo expects an array")
@@ -280,7 +283,10 @@ class Interpreter:
                     local = dict(env)
                     self._env_types[id(local)] = dict(self._env_types.get(id(env), {}))
                     local[name] = item
-                    self._exec(block, local, file)
+                    try:
+                        self._exec(block, local, file)
+                    finally:
+                        self._env_types.pop(id(local), None)
             elif kind == "fun":
                 self.functions[s[1]] = s
             elif kind == "return":
@@ -397,7 +403,9 @@ class Interpreter:
                 try: self._exec(fn[4],local,file)
                 except _Return as ret: result=ret.value
                 else: result=None
-            finally: self.depth-=1
+            finally:
+                self.depth-=1
+                self._env_types.pop(id(local), None)
             self._type(result,fn[3],fn[-1]); return result
         return None
 
