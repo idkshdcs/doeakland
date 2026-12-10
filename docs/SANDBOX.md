@@ -34,3 +34,10 @@ The sandbox is only as strong as the host's Docker daemon, kernel, and container
 - Preloaded images: `python:3.13-alpine`, `node:22-alpine`, `eclipse-temurin:21-jdk-alpine`, `gcc:14`, and `golang:1.24-alpine`.
 
 Pull images explicitly as a separate administrator-controlled setup step. The sandbox command itself always refuses to pull.
+
+
+## Doeakland monthly entitlement
+
+The Docker sandbox is a Doeakland feature and is protected by a valid Doeakland-scoped monthly key. The authentication/bootstrap commands (help, createkey, resetkey, and auth status) remain available without a key so a user can recover access. This entitlement check is separate from Docker's isolation policy; a valid key does not make untrusted code safe.
+
+The direct Doeakland Batch and PowerShell runtimes are not supported by this Docker sandbox. They execute through the installed Windows command/PowerShell hosts and inherit the user's permissions. Do not treat them as isolated containers.
