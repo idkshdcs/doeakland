@@ -57,7 +57,7 @@ valo name-ru in names-ru {
             self.run_source('let names-ru: arr<str> = ["Ari", 42]')
 
     def test_typed_arrays_reject_nested_array_mismatch(self):
-        with self.assertRaisesRegex(DoeaklandRuntimeError, "index 0 does not match num"):
+        with self.assertRaisesRegex(DoeaklandRuntimeError, "index 0 does not match arr"):
             self.run_source('let rows-ru: arr<arr> = [1]')
 
     def test_function_and_return(self):
