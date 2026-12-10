@@ -231,7 +231,10 @@ class Interpreter:
     def execute(self, source: str, filename: Path | None = None) -> None:
         file = (filename or (self.root / "main.doe")).resolve()
         self.root = self.root.resolve()
-        self._exec(Parser(source).parse(), self.globals, file)
+        try:
+            self._exec(Parser(source).parse(), self.globals, file)
+        except _Return as exc:
+            raise DoeaklandRuntimeError("DOE124: ret cannot be used outside a function") from exc
 
     def _exec(self, body: list[tuple], env: dict[str, Any], file: Path) -> None:
         for s in body:
@@ -255,8 +258,7 @@ class Interpreter:
                 start, end, inc = (self._eval(x, env, file) for x in (a,b,step))
                 if any(type(x) not in (int,float) for x in (start,end,inc)) or inc == 0:
                     raise DoeaklandRuntimeError(f"DOE103 {line}: range bounds and non-zero step must be numbers")
-                stop = end + (1 if inc > 0 else -1)
-                for value in self._bounded_range(start, stop, inc, line):
+                for value in self._bounded_range(start, end, inc, line):
                     local = dict(env); local[name] = value; self._exec(block, local, file)
             elif kind == "each":
                 _, name, seq, block, line = s; value = self._eval(seq, env, file)
@@ -283,9 +285,9 @@ class Interpreter:
                     local = dict(env); local[s[2]] = {"code":"DOE100","message":str(exc)}
                     self._exec(s[3], local, file)
 
-    def _bounded_range(self, start, stop, step, line):
+    def _bounded_range(self, start, end, step, line):
         count = 0; value = start
-        while (value < stop if step > 0 else value > stop):
+        while (value <= end if step > 0 else value >= end):
             if count >= MAX_STEPS: raise DoeaklandRuntimeError(f"DOE107 {line}: riot iteration limit exceeded")
             yield value; value += step; count += 1
 
