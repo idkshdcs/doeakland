@@ -7,6 +7,8 @@ import platform
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -115,8 +117,30 @@ def verify_token(token: str, expected_product: str = PRODUCT, now: int | None = 
     return claims
 
 
+def verify_online(token: str) -> dict[str, Any]:
+    base = os.environ.get("DOEAKLAND_LICENSE_ISSUER_URL", "").rstrip("/")
+    if not base:
+        raise EntitlementError("Online issuer is not configured; set DOEAKLAND_LICENSE_ISSUER_URL.")
+    claims = verify_token(token)
+    body = json.dumps({"token": token, "installation_id": installation_id()}).encode("utf-8")
+    request = urllib.request.Request(
+        base + "/api/keys/verify", data=body,
+        headers={"Content-Type": "application/json"}, method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=8) as response:
+            result = json.loads(response.read(65536))
+    except (OSError, urllib.error.URLError, json.JSONDecodeError) as exc:
+        raise EntitlementError("Cannot reach the key issuer to validate IP binding and revocation.") from exc
+    if result.get("valid") is not True or result.get("product") != PRODUCT:
+        raise EntitlementError("Issuer rejected this Doeakland entitlement.")
+    if result.get("expires_at") != claims.get("exp"):
+        raise EntitlementError("Issuer expiry does not match the signed entitlement.")
+    return claims
+
+
 def require_entitlement() -> dict[str, Any]:
     token = load_token()
     if not token:
         raise EntitlementError("No Doeakland monthly key is installed. Run 'doeakland key install' first.")
-    return verify_token(token)
+    return verify_online(token)
