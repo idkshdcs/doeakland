@@ -19,6 +19,17 @@ PY
 
 Keep the private value only in the host's secret manager. Never commit it or place it in a client package. Configure the public value as `DOEAKLAND_LICENSE_PUBLIC_KEY` for Doeakland clients.
 
+## Client configuration
+
+Set these values on each Doeakland installation after deploying the issuer:
+
+```powershell
+$env:DOEAKLAND_LICENSE_ISSUER_URL = "https://your-issuer.example"
+$env:DOEAKLAND_LICENSE_PUBLIC_KEY = "<base64 raw Ed25519 public key from /api/keys/public-key>"
+```
+
+For maintainers issuing keys from ZipLang CLI, also set `PRODUCT_KEY_ISSUER_URL` to the same HTTPS base URL and `PRODUCT_KEY_ISSUER_ADMIN_TOKEN` to the same admin secret configured on the server. Do not set or distribute the admin secret on customer machines.
+
 ## Run
 
 ```bash
