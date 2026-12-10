@@ -64,6 +64,13 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(stdout, b"out\n")
         self.assertEqual(stderr, b"err\n")
 
+    def test_bounded_capture_calls_cleanup_on_output_overflow(self):
+        code = "import sys; sys.stdout.write('x' * (1024 * 1024 + 1)); sys.stdout.flush()"
+        cleanup_calls = []
+        with self.assertRaisesRegex(DoeaklandError, "output exceeded 1 MiB"):
+            _capture_bounded([sys.executable, "-c", code], 5, on_abort=lambda: cleanup_calls.append(True))
+        self.assertEqual(cleanup_calls, [True])
+
     def test_bounded_capture_stops_stdout_overflow(self):
         code = "import sys; sys.stdout.write('x' * (1024 * 1024 + 1)); sys.stdout.flush()"
         with self.assertRaisesRegex(DoeaklandError, "output exceeded 1 MiB"):
