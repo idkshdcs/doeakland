@@ -138,7 +138,7 @@ for snippet in snippets.get("snippets", []):
     require(path.is_file(), f"{snippet_id}: missing snippet file: {relative}")
 
 ziplang_examples = {
-    snippet.get("language", ""): snippet
+    snippet.get("id", "").removeprefix("ziplang-calcutol-"): snippet
     for snippet in snippets.get("snippets", [])
     if snippet.get("format") == "ziplang-source"
 }
