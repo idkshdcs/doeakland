@@ -22,7 +22,7 @@ class IssuerTests(unittest.TestCase):
  def test_issue_and_verify(self):
   r=self.client.post("/api/keys/issue",json=self.payload(),headers={"X-Issuer-Admin":"test-admin-secret"})
   self.assertEqual(r.status_code,200,r.text)
-  v=self.client.post("/api/keys/verify",json={"token":r.json()["token"],"installation_id":"machine-identifier"})
+  v=self.client.post("/api/keys/verify",json={"token":r.json()["token"],"product":"doeakland","installation_id":"machine-identifier"})
   self.assertEqual(v.status_code,200,v.text)
  def test_wrong_repository_rejected(self):
   p=self.payload(); p["repository_url"]="https://github.com/idkshdcs/ziplang"
