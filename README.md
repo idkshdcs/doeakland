@@ -138,3 +138,19 @@ doeakland sandbox run --language go ./main.go
 ```
 
 The sandbox refuses to fall back to host execution. It disables networking, mounts source read-only, uses a read-only container root, drops Linux capabilities, applies memory/CPU/process/time limits, and requires preloaded images (`--pull=never`). See [the sandbox contract](docs/SANDBOX.md) and [library format](docs/LIBRARIES.md).
+
+
+## Monthly key client (implementation status)
+
+Doeakland now has a signed-entitlement **client verifier**:
+
+```powershell
+$env:DOEAKLAND_LICENSE_PUBLIC_KEY = "<base64 Ed25519 public key from the issuer>"
+doeakland key install
+doeakland key status
+doeakland key remove
+```
+
+The install command prompts for the token without echoing it and stores it through the operating system credential-store backend. The verifier checks the Ed25519 signature, product scope, expiry, issue time, and local installation identifier. Language execution, library operations, and Docker sandbox execution require a valid installed Doeakland entitlement; `version`, `check`, and key-management bootstrap commands remain available.
+
+**Not yet production-complete:** this repository does not yet host or deploy the signing/issuance service, does not enforce public-IP binding or the 10-second active-session expiry refresh, and does not provide token reset/recovery. Do not issue real customer keys or advertise the monthly-key system as fully supported until those server-side pieces and the ZipLang verifier are deployed and tested.
