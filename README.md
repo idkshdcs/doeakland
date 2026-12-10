@@ -1,6 +1,6 @@
 # Doeakland
 
-**Doeakland 0.202 is the language ecosystem foundation for ZipLang.** It owns language integration contracts, reusable snippets, a verified library format, and isolated multi-language execution tools. Doeakland tooling is local-first; it is not a cloud code runner.
+**Doeakland is being developed as an independent, local-first programming language and ecosystem.** The current 0.202 branch adds verified libraries and isolated multi-language execution tooling; the language vocabulary baseline is documented separately. A complete lexer, parser, and language runtime are not yet claimed.
 
 ## What lives here
 
@@ -9,7 +9,7 @@
 - `snippets/` — reusable source snippets and ZipLang examples, indexed by `snippets/index.json`.
 - `adapters/` — integration notes and contracts for each runtime.
 - `src/doeakland/` — Python 3.11+ CLI for verified libraries and Docker-backed sandbox execution.
-- `docs/LIBRARIES.md` and `docs/SANDBOX.md` — library format and sandbox security contract.
+- `docs/LIBRARIES.md` and `docs/SANDBOX.md` — library format and sandbox security contract.\n- `docs/DOEAKLAND_LANGUAGE.md` — accepted language vocabulary and implementation gates.
 
 ## Language catalog
 
@@ -62,7 +62,7 @@ Browse `snippets/index.json`, then copy a snippet into your own project. Snippet
 5. The registry is data; it is not executable code and does not grant extra permissions.
 6. Keep local execution and ZipLang ZIP creation usable offline.
 
-Doeakland is an open-source language foundation and local toolchain. It is not a hosted service or replacement for the language's upstream project.
+Doeakland is an open-source language project and local toolchain. Its language grammar/runtime is still under development; this repository version does not claim a complete stable language.
 
 ## Consuming the registry from ZipLang
 
