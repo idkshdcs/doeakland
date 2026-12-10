@@ -129,7 +129,7 @@ ut(or_result)
     @unittest.skipUnless(os.name == "nt", "cmd.exe integration test is Windows-only")
     def test_batch_command_treats_filename_metacharacters_as_literal(self):
         with tempfile.TemporaryDirectory(prefix="doeakland & path ") as temporary:
-            script = Path(temporary) / "safe & echo INJECTED.cmd"
+            script = Path(temporary) / "safe ^!& echo INJECTED.cmd"
             script.write_text("@echo off\\necho SAFE_BATCH_EXECUTION\\n", encoding="utf-8")
             result = subprocess.run(
                 _batch_command(script), cwd=temporary, capture_output=True,
