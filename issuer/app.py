@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from typing import Literal
 from urllib.parse import urlparse
 from fastapi import FastAPI, Header, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives import serialization
 
@@ -15,12 +15,12 @@ TOKEN_DAYS = 30
 app = FastAPI(title="Doeakland / ZipLang Key Issuer", version="1.0.0")
 
 class IssueRequest(BaseModel):
-    product: Literal["doeakland","ziplang"]
-    repository_url: str = Field(min_length=20,max_length=200)
-    installation_id: str = Field(min_length=8,max_length=256)
+    product: Literal["doeakland","ziplang"] = Field(validation_alias=AliasChoices("product","Product"))
+    repository_url: str = Field(min_length=20,max_length=200,validation_alias=AliasChoices("repository_url","repositoryUrl","RepositoryUrl"))
+    installation_id: str = Field(min_length=8,max_length=256,validation_alias=AliasChoices("installation_id","installationId","InstallationId"))
 
 class VerifyRequest(BaseModel):
-    token: str = Field(min_length=20,max_length=8192)
+    token: str = Field(min_length=20,max_length=8192,validation_alias=AliasChoices("token","Token"))
     product: Literal["doeakland","ziplang"]
     installation_id: str = Field(min_length=8,max_length=256)
 
