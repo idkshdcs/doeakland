@@ -12,7 +12,7 @@ import sys
 from typing import Any
 
 from .language import DoeaklandRuntimeError, DoeaklandSyntaxError, Interpreter, Parser, run_file
-from .keys import EntitlementError, load_token, remove_token, require_entitlement, save_token, verify_token
+from .keys import EntitlementError, load_token, remove_token, require_entitlement, save_token, verify_online
 
 VERSION = "0.202"
 MANIFEST = "doeakland.library.json"
@@ -286,7 +286,7 @@ def main() -> int:
             if args.key_command == "install":
                 import getpass
                 token = getpass.getpass("Paste Doeakland monthly key (input hidden): ").strip()
-                claims = verify_token(token)
+                claims = verify_online(token)
                 save_token(token)
                 print(f"Installed Doeakland entitlement; expires at Unix time {claims['exp']}.")
                 return 0
@@ -295,7 +295,7 @@ def main() -> int:
                 if not token:
                     print("No Doeakland key installed.")
                     return 1
-                claims = verify_token(token)
+                claims = verify_online(token)
                 print(f"VALID: Doeakland entitlement; expires at Unix time {claims['exp']}.")
                 return 0
             if args.key_command == "remove":
