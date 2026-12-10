@@ -118,9 +118,9 @@ ut(or_result)
     def test_batch_command_quotes_full_path(self):
         target = Path("C:/Program Files/project/safe & file.cmd")
         command = _batch_command(target)
-        self.assertEqual(command[:4], ["cmd.exe", "/d", "/v:off", "/s"])
+        self.assertEqual(command[:3], ["cmd.exe", "/d", "/v:off"])
         self.assertEqual(command[-2], "/c")
-        self.assertEqual(command[-1], f'""{target}""')
+        self.assertEqual(command[-1], f'call "{target}"')
 
     def test_batch_command_rejects_percent_expansion_paths(self):
         with self.assertRaisesRegex(DoeaklandRuntimeError, "containing '%'"):
