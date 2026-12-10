@@ -61,7 +61,7 @@ valo name-ru in names-ru {
         self.assertEqual(output, [2])
 
     def test_matching_typed_array_reassignment(self):
-        output = self.run_source('let names-ru: arr<str> = ["Ari"]\\nnames-ru = ["Bo"]\\nut(names-ru[0])')
+        output = self.run_source('let names-ru: arr<str> = ["Ari"]\nnames-ru = ["Bo"]\nut(names-ru[0])')
         self.assertEqual(output, ["Bo"])
 
     def test_loop_binding_shadows_outer_type_metadata(self):
