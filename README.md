@@ -100,6 +100,17 @@ git clone https://github.com/idkshdcs/doeakland .doeakland
 
 ZipLang does not fetch the registry or install language runtimes during program execution. Existing calcutol calls remain the no-monthly-key compatibility path. All standalone Doeakland product operations (language execution, direct runtimes, verified-library operations, and the Docker sandbox) require a Doeakland-scoped monthly entitlement; only help and authentication/bootstrap commands are exempt. See [the key system contract](docs/KEY_SYSTEM.md).
 
+## Doeakland language runtime
+
+The first interpreter subset is available through the CLI:
+
+```sh
+doeakland check main.doe
+doeakland run main.doe
+```
+
+Implemented in this increment: UTF-8 source, comments, typed `let` declarations, `ut`, `rit/re`, inclusive `riot` ranges, array-based `valo`, typed functions and `ret`, arrays, objects, imports constrained to the project root, `try/err`, and direct Python/Batch/PowerShell launch statements. The interpreter uses a lexer, parser, and AST evaluator; it does not translate Doeakland source into Python. The first version is a subset, not a claim that every planned language feature is complete. See [language implementation status](docs/DOEAKLAND_LANGUAGE.md).
+
 ## Doeakland CLI: libraries and sandbox
 
 Install from this repository with Python 3.11+:
