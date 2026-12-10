@@ -3,8 +3,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from doeakland.cli import DoeaklandError, MANIFEST, create_library, verify_library
+from doeakland.cli import DoeaklandError, MANIFEST, create_library, sandbox_run, verify_library
 
 
 class LibraryTests(unittest.TestCase):
@@ -54,6 +55,24 @@ class LibraryTests(unittest.TestCase):
             output.mkdir()
             with self.assertRaisesRegex(DoeaklandError, "already exists"):
                 create_library(source, output, "example", "1.0.0")
+
+    def test_sandbox_refuses_host_execution_when_docker_missing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "main.py"
+            source.write_text("print('must stay isolated')", encoding="utf-8")
+            with patch("doeakland.cli.shutil.which", return_value=None):
+                with self.assertRaisesRegex(DoeaklandError, "Docker is required"):
+                    sandbox_run("python", source, 5)
+
+    def test_sandbox_rejects_symlink_input(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            actual = root / "actual.py"
+            actual.write_text("print('x')", encoding="utf-8")
+            alias = root / "alias.py"
+            alias.symlink_to(actual)
+            with self.assertRaisesRegex(DoeaklandError, "symbolic link"):
+                sandbox_run("python", alias, 5)
 
 
 if __name__ == "__main__":
