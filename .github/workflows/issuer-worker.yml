@@ -1,0 +1,30 @@
+name: Issuer Worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "issuer/**"
+      - ".github/workflows/issuer-worker.yml"
+  pull_request:
+    paths:
+      - "issuer/**"
+      - ".github/workflows/issuer-worker.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker syntax
+        working-directory: issuer
+        run: node --check worker.js
+      - name: Run Worker API tests
+        working-directory: issuer
+        run: npm test
