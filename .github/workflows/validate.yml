@@ -21,5 +21,7 @@ jobs:
         run: python tests/validate_registry.py
       - name: Install Doeakland CLI
         run: python -m pip install -e .
-      - name: Test library create and verification
+      - name: Install issuer test dependencies
+        run: python -m pip install -r requirements-issuer.txt
+      - name: Test CLI, entitlement, and issuer
         run: python -m unittest discover -s tests -v
