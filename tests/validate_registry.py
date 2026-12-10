@@ -64,9 +64,16 @@ for language in registry.get("languages", []):
     runtime = language["runtime"]
     require(runtime["automaticInstall"] is False,
             f"{language_id}: automatic runtime installation must remain disabled")
-    require(isinstance(runtime.get("arguments"), list) and
-            all(isinstance(arg, str) for arg in runtime["arguments"]),
-            f"{language_id}: runtime arguments must be strings")
+    expected_arguments = {
+        "python": ["-c", "{code}"],
+        "nodejs": ["-e", "{code}"],
+        "java": ["{source}"],
+        "c": ["{source}", "-o", "{output}"],
+        "cpp": ["-std=c++20", "{source}", "-o", "{output}"],
+        "go": ["run", "{source}"],
+    }
+    require(runtime.get("arguments") == expected_arguments.get(language_id),
+            f"{language_id}: fixed runtime argument contract mismatch")
     executables = runtime.get("executables")
     require(isinstance(executables, dict) and executables,
             f"{language_id}: executable map is required")
