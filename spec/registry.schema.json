@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/idkshdcs/doeakland/blob/main/spec/registry.schema.json",
+  "title": "Doeakland language registry",
+  "type": "object",
+  "required": ["schemaVersion", "version", "registry", "languages"],
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "version": { "const": "0.202" },
+    "registry": { "const": "Doeakland" },
+    "languages": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 128,
+      "items": { "$ref": "adapter.schema.json" }
+    }
+  },
+  "additionalProperties": false
+}

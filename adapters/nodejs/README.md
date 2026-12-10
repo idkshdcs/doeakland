@@ -1,6 +1,6 @@
 # Doeakland Node.js adapter
 
-**Status:** Experimental; implemented by ZipLang's local v0.3 runtime host.
+**Status:** Supported in Doeakland 0.202 with ZipLang 0.3.0; requires the documented local runtime/toolchain.
 
 - Upstream: https://github.com/nodejs/node
 - Branch: https://github.com/nodejs/node/tree/main

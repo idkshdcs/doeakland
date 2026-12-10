@@ -29,8 +29,16 @@ def load_json(path):
 registry = load_json(ROOT / "registry/languages.json")
 snippets = load_json(ROOT / "snippets/index.json")
 schema = load_json(ROOT / "spec/adapter.schema.json")
+registry_schema = load_json(ROOT / "spec/registry.schema.json")
+release_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 
-require(registry.get("schemaVersion") == 1, "unsupported registry schemaVersion")
+require(registry.get("schemaVersion") == 2, "unsupported registry schemaVersion")
+require(registry.get("version") == "0.202", "Doeakland release version must be 0.202")
+require(release_version == registry.get("version"), "VERSION and registry release version must match")
+require(registry_schema.get("properties", {}).get("version", {}).get("const") == "0.202",
+        "registry schema must pin the current release version")
+require(registry_schema.get("properties", {}).get("schemaVersion", {}).get("const") == 2,
+        "registry schema must pin schema version 2")
 require(registry.get("registry") == "Doeakland", "registry identity must be Doeakland")
 require(snippets.get("schemaVersion") == 1, "unsupported snippets schemaVersion")
 require(schema.get("$schema", "").endswith("2020-12/schema"), "adapter schema must use JSON Schema 2020-12")
@@ -44,8 +52,8 @@ for language in registry.get("languages", []):
     languages[language_id] = language
 
     require(bool(language.get("displayName")), f"{language_id}: displayName is required")
-    require(language.get("status") in {"experimental", "supported", "deprecated"},
-            f"{language_id}: invalid status")
+    require(language.get("status") == "supported",
+            f"{language_id}: release 0.202 adapters must be supported")
 
     upstream = language["upstream"]
     repository = upstream["repository"]
@@ -60,12 +68,30 @@ for language in registry.get("languages", []):
     runtime = language["runtime"]
     require(runtime["automaticInstall"] is False,
             f"{language_id}: automatic runtime installation must remain disabled")
-    require(isinstance(runtime.get("arguments"), list) and
-            all(isinstance(arg, str) for arg in runtime["arguments"]),
-            f"{language_id}: runtime arguments must be strings")
+    expected_arguments = {
+        "python": ["-c", "{code}"],
+        "nodejs": ["-e", "{code}"],
+        "java": ["{source}"],
+        "c": ["{source}", "-o", "{output}"],
+        "cpp": ["-std=c++20", "{source}", "-o", "{output}"],
+        "go": ["run", "{source}"],
+    }
+    require(runtime.get("arguments") == expected_arguments.get(language_id),
+            f"{language_id}: fixed runtime argument contract mismatch")
     executables = runtime.get("executables")
-    require(isinstance(executables, dict) and executables,
-            f"{language_id}: executable map is required")
+    require(isinstance(executables, dict) and
+            set(executables) == {"windows", "linux", "macos"},
+            f"{language_id}: executable map must cover Windows, Linux, and macOS")
+    expected_executables = {
+        "python": {"windows": ["python"], "linux": ["python3", "python"], "macos": ["python3", "python"]},
+        "nodejs": {"windows": ["node"], "linux": ["node"], "macos": ["node"]},
+        "java": {"windows": ["java"], "linux": ["java"], "macos": ["java"]},
+        "c": {"windows": ["gcc", "clang"], "linux": ["gcc", "clang"], "macos": ["clang", "gcc"]},
+        "cpp": {"windows": ["g++", "clang++"], "linux": ["g++", "clang++"], "macos": ["clang++", "g++"]},
+        "go": {"windows": ["go"], "linux": ["go"], "macos": ["go"]},
+    }
+    require(executables == expected_executables.get(language_id),
+            f"{language_id}: platform executable allowlist mismatch")
     for platform, names in executables.items():
         require(platform in {"windows", "linux", "macos"},
                 f"{language_id}: unsupported platform key {platform!r}")
@@ -81,8 +107,10 @@ for language in registry.get("languages", []):
             f"{language_id}: ZipLang syntax is required")
     require(isinstance(ziplang.get("minimumVersion"), str) and ziplang["minimumVersion"],
             f"{language_id}: minimumVersion is required")
-    require(ziplang.get("adapterStatus") in {"experimental", "supported", "deprecated"},
-            f"{language_id}: invalid adapterStatus")
+    require(ziplang.get("adapterStatus") == "supported",
+            f"{language_id}: release 0.202 ZipLang adapter must be supported")
+    require(ziplang.get("minimumVersion") == "0.3.0",
+            f"{language_id}: minimum ZipLang runtime must be 0.3.0")
 
     execution = language["execution"]
     require(execution.get("mode") == "local-child-process",
@@ -90,7 +118,7 @@ for language in registry.get("languages", []):
     require(execution.get("shell") is False,
             f"{language_id}: shell execution must be disabled")
     timeout = execution.get("timeoutSeconds")
-    require(isinstance(timeout, int) and not isinstance(timeout, bool) and 1 <= timeout <= 300,
+    require(isinstance(timeout, int) and not isinstance(timeout, bool) and 1 <= timeout <= 30,
             f"{language_id}: timeoutSeconds must be between 1 and 300")
     require(execution.get("supportsCancellation") is True,
             f"{language_id}: cancellation support is required")
@@ -101,7 +129,9 @@ for language in registry.get("languages", []):
     github_url(language.get("documentation", ""))
 
 
-require(bool(languages), "registry must contain at least one language")
+expected_languages = {"python", "nodejs", "java", "c", "cpp", "go"}
+require(set(languages) == expected_languages,
+        f"release 0.202 must publish exactly these six adapters: {sorted(expected_languages)}")
 
 snippet_ids = set()
 for snippet in snippets.get("snippets", []):
@@ -119,5 +149,18 @@ for snippet in snippets.get("snippets", []):
     require(path == ROOT or ROOT in path.parents,
             f"{snippet_id}: snippet path escapes repository (including symlinks)")
     require(path.is_file(), f"{snippet_id}: missing snippet file: {relative}")
+
+ziplang_examples = {
+    snippet.get("id", "").removeprefix("ziplang-calcutol-"): snippet
+    for snippet in snippets.get("snippets", [])
+    if snippet.get("format") == "ziplang-source"
+}
+require(set(ziplang_examples) >= expected_languages,
+        "every supported language must have a ZipLang calcutol example")
+for language_id in expected_languages:
+    example = ziplang_examples[language_id]
+    example_path = ROOT / Path(*PurePosixPath(example["path"]).parts)
+    require(f"calcutol:{language_id}(" in example_path.read_text(encoding="utf-8"),
+            f"{language_id}: ZipLang example must call its matching adapter")
 
 print(f"Validated {len(languages)} language(s) and {len(snippet_ids)} snippet(s).")

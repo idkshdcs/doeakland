@@ -1,6 +1,6 @@
 # Doeakland
 
-**Doeakland is the home repository for language integrations, adapter metadata, and reusable code snippets.** It is the catalog and shared source of truth for the Doeakland ecosystem; tools such as ZipLang can consume its manifests without making Doeakland a cloud runtime.
+**Doeakland 0.202 is the versioned home repository for supported language integrations, adapter metadata, and reusable code snippets.** It is the catalog and shared source of truth for the Doeakland ecosystem; tools such as ZipLang can consume its manifests without making Doeakland a cloud runtime.
 
 ## What lives here
 
@@ -11,9 +11,22 @@
 
 ## Language catalog
 
-Doeakland currently catalogs six experimental language adapters: Python, Node.js, Java, C, C++, and Go. Each entry records its upstream repository and exact branch, local executable/toolchain names, no-shell process policy, timeout, cancellation, and manual-install requirement. See [registry/languages.json](registry/languages.json) and the per-language adapter notes under [adapters/](adapters/).
+Doeakland 0.202 publishes six `supported` adapters: Python, Node.js, Java, C, C++, and Go. The registry uses schema version 2 and declares release version `0.202` independently from its schema version. Each entry records its upstream repository and exact branch, local executable/toolchain names, no-shell process policy, timeout, cancellation, and manual-install requirement. See [registry/languages.json](registry/languages.json) and the per-language adapter notes under [adapters/](adapters/).
 
-**Runtime status:** ZipLang's experimental v0.3 runtime now has local execution hosts for all six catalogued languages. Each adapter remains experimental; the hosts require a user-installed runtime/toolchain and run with the user's OS permissions (they are not sandboxes).
+**Runtime contract:** ZipLang 0.3.0 consumes this versioned registry and routes all six languages through one adapter execution host. Each adapter requires a user-installed runtime/toolchain, uses a no-shell process contract, and inherits the user's OS permissions; it is not a sandbox.
+
+## Supported adapters
+
+| Language | ZipLang call | Required local command | Upstream |
+|---|---|---|---|
+| Python | `calcutol:python(code)` | `python` / `python3` | [CPython](https://github.com/python/cpython/tree/main) |
+| Node.js | `calcutol:nodejs(code)` | `node` | [Node.js](https://github.com/nodejs/node/tree/main) |
+| Java | `calcutol:java(code)` | JDK 11+ `java` | [OpenJDK](https://github.com/openjdk/jdk/tree/master) |
+| C | `calcutol:c(code)` | `gcc` / `clang` | [GCC](https://github.com/gcc-mirror/gcc/tree/master) |
+| C++ | `calcutol:cpp(code)` | `g++` / `clang++` | [GCC](https://github.com/gcc-mirror/gcc/tree/master) |
+| Go | `calcutol:go(code)` | `go` | [Go](https://github.com/golang/go/tree/master) |
+
+All six adapters are marked `supported` in Doeakland 0.202 and require the matching local runtime/toolchain to be installed manually. See [the release contract](spec/RELEASE.md) and each adapter's implementation notes.
 
 ## Python adapter
 
@@ -24,7 +37,7 @@ Doeakland currently catalogs six experimental language adapters: Python, Node.js
 | Doeakland registry | [registry/languages.json](registry/languages.json) |
 | Adapter notes | [adapters/python/README.md](adapters/python/README.md) |
 
-ZipLang's experimental syntax:
+ZipLang 0.3.0 syntax:
 
 ```zl
 calcutol:python("""
@@ -51,7 +64,7 @@ Doeakland is open-source metadata and snippets. It is not a paid API, online cod
 
 ## Consuming the registry from ZipLang
 
-ZipLang looks for `.doeakland/registry/languages.json` in a project, or accepts an explicit `DOEAKLAND_REGISTRY_PATH`. Its experimental v0.3 runtime executes Python, Node.js, Java, C, C++, and Go adapters and independently validates each adapter's upstream repository/branch, fixed argument contract, executable allowlist, no-shell policy, timeout, cancellation, and output capture. C and C++ are compiled in a temporary directory before execution; Go's automatic toolchain and module downloads are disabled.
+ZipLang looks for `.doeakland/registry/languages.json` in a project, or accepts an explicit `DOEAKLAND_REGISTRY_PATH`. The 0.3.0 runtime rejects unknown registry versions, experimental entries, provenance mismatches, changed argument templates, executable paths outside the allowlist, shell execution, and unsafe process policies. Python, Node.js, Java, C, C++, and Go use one process host; C and C++ compile in a temporary directory, and Go toolchain/module downloads are disabled.
 
 To use the repository as a local catalog checkout after the registry is merged:
 

@@ -1,11 +1,11 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "registry": "Doeakland",
   "languages": [
     {
       "id": "python",
       "displayName": "Python",
-      "status": "experimental",
+      "status": "supported",
       "upstream": {
         "repository": "https://github.com/python/cpython",
         "branch": "main",
@@ -34,7 +34,7 @@
       "ziplang": {
         "syntax": "calcutol:python(code)",
         "minimumVersion": "0.3.0",
-        "adapterStatus": "experimental"
+        "adapterStatus": "supported"
       },
       "execution": {
         "mode": "local-child-process",
@@ -52,7 +52,7 @@
     {
       "id": "nodejs",
       "displayName": "Node.js",
-      "status": "experimental",
+      "status": "supported",
       "upstream": {
         "repository": "https://github.com/nodejs/node",
         "branch": "main",
@@ -79,7 +79,7 @@
       "ziplang": {
         "syntax": "calcutol:nodejs(code)",
         "minimumVersion": "0.3.0",
-        "adapterStatus": "experimental"
+        "adapterStatus": "supported"
       },
       "execution": {
         "mode": "local-child-process",
@@ -97,7 +97,7 @@
     {
       "id": "java",
       "displayName": "Java",
-      "status": "experimental",
+      "status": "supported",
       "upstream": {
         "repository": "https://github.com/openjdk/jdk",
         "branch": "master",
@@ -123,7 +123,7 @@
       "ziplang": {
         "syntax": "calcutol:java(code)",
         "minimumVersion": "0.3.0",
-        "adapterStatus": "experimental"
+        "adapterStatus": "supported"
       },
       "execution": {
         "mode": "local-child-process",
@@ -141,7 +141,7 @@
     {
       "id": "c",
       "displayName": "C",
-      "status": "experimental",
+      "status": "supported",
       "upstream": {
         "repository": "https://github.com/gcc-mirror/gcc",
         "branch": "master",
@@ -172,7 +172,7 @@
       "ziplang": {
         "syntax": "calcutol:c(code)",
         "minimumVersion": "0.3.0",
-        "adapterStatus": "experimental"
+        "adapterStatus": "supported"
       },
       "execution": {
         "mode": "local-child-process",
@@ -190,7 +190,7 @@
     {
       "id": "cpp",
       "displayName": "C++",
-      "status": "experimental",
+      "status": "supported",
       "upstream": {
         "repository": "https://github.com/gcc-mirror/gcc",
         "branch": "master",
@@ -222,7 +222,7 @@
       "ziplang": {
         "syntax": "calcutol:cpp(code)",
         "minimumVersion": "0.3.0",
-        "adapterStatus": "experimental"
+        "adapterStatus": "supported"
       },
       "execution": {
         "mode": "local-child-process",
@@ -240,7 +240,7 @@
     {
       "id": "go",
       "displayName": "Go",
-      "status": "experimental",
+      "status": "supported",
       "upstream": {
         "repository": "https://github.com/golang/go",
         "branch": "master",
@@ -267,7 +267,7 @@
       "ziplang": {
         "syntax": "calcutol:go(code)",
         "minimumVersion": "0.3.0",
-        "adapterStatus": "experimental"
+        "adapterStatus": "supported"
       },
       "execution": {
         "mode": "local-child-process",
@@ -282,5 +282,6 @@
       },
       "documentation": "https://github.com/idkshdcs/doeakland/blob/main/adapters/go/README.md"
     }
-  ]
+  ],
+  "version": "0.202"
 }
