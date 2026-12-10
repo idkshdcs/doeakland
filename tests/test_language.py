@@ -84,6 +84,15 @@ try {
         with self.assertRaises(DoeaklandRuntimeError):
             self.run_source('riot i-ru: 1 -> 3 step 0 { ut(i-ru) }')
 
+    def test_fractional_range_is_inclusive(self):
+        output = self.run_source('riot i-ru: 0 -> 0.3 step 0.1 { ut(i-ru) }')
+        self.assertEqual(len(output), 4)
+        self.assertAlmostEqual(output[-1], 0.3)
+
+    def test_return_outside_function_has_diagnostic(self):
+        with self.assertRaisesRegex(DoeaklandRuntimeError, "outside a function"):
+            self.run_source("ret 3")
+
     def test_unknown_statement_is_rejected(self):
         with self.assertRaises(DoeaklandSyntaxError):
             Parser("print('not Doeakland')").parse()
