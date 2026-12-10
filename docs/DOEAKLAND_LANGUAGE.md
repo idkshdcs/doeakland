@@ -1,7 +1,7 @@
 # Doeakland Language Specification (proposal for review)
 
 **Repository release:** 0.202 (unchanged by this specification PR)  
-**Status:** accepted vocabulary plus proposed grammar; implementation is not yet complete.
+**Status:** initial interpreter subset implemented on main; grammar and full language remain under staged development.
 
 Doeakland is an independent language. It is not Python syntax, not a ZipLang dialect, and not merely the adapter catalog. ZipLang keeps its own .zl syntax and existing calcutol spelling. A ZipLang project may opt into Doeakland source/runtime features through the authenticated integration described in KEY_SYSTEM.md.
 
@@ -181,7 +181,20 @@ Python, Batch, and PowerShell are the only direct runtimes in this design. Do no
 - Standalone Doeakland use requires the Doeakland entitlement before entering its protected language/runtime features.
 - Token checks must fail closed for protected features, but must not break unrelated ZipLang calcutol execution.
 
-## 6. Runtime and security requirements
+## 6. Implemented subset (Doeakland 0.202 development line)
+
+The current CLI implements the following subset through a real lexer, parser, AST evaluator, and runtime:
+
+- UTF-8 lexing, line comments, source-positioned syntax diagnostics.
+- Typed `let` declarations for `num`, `str`, `bool`, `arr`, and `obj`; assignment preserves runtime values.
+- `ut`, `rit/re`, inclusive `riot` (including explicit `step`), array-only `valo`, typed `fun` and `ret`.
+- Array and object literals, indexing, object member reads, arithmetic/comparison/logical expressions.
+- Project-root-confined `.doe` imports, `try/err`, and direct Python/Batch/PowerShell process launch statements.
+- A global execution-step limit, loop limit, and function call-depth limit.
+
+Known limitations: semantic analysis is not yet a separate compiler pass; generic array element types are parsed but not enforced; object member writes, standard input, module exports, custom iterators, and full package resolution are not implemented. Direct runtime launch inherits the current user's OS permissions and is not a sandbox. The monthly entitlement contract is documented, but production issuance and enforcement are not wired into the CLI yet.
+
+## 7. Runtime and security requirements
 
 - Parse into an AST, then perform name resolution and type checks before execution.
 - No dynamic evaluation of arbitrary strings as source.
@@ -193,17 +206,17 @@ Python, Batch, and PowerShell are the only direct runtimes in this design. Do no
 - Registry metadata is data, never an instruction to execute an arbitrary command.
 - Tests must cover lexer edge cases, parser errors, type errors, scope, loop boundaries, module path attacks, runtime cancellation, and platform-specific process launch.
 
-## 7. Release gates
+## 8. Release gates
 
 Doeakland must not be called a stable general-purpose language until all of the following are complete:
 
 1. Frozen grammar and keyword table.
-2. Lexer, parser, AST, semantic analysis, and stable diagnostics.
-3. Interpreter/runtime for every documented language construct.
+2. Lexer, parser, AST, semantic analysis, and stable diagnostics for the complete grammar (initial subset exists).
+3. Interpreter/runtime for every documented language construct (initial subset exists).
 4. Python, Batch, and PowerShell launchers with platform-specific tests.
-5. Token client and server-side issuance/validation/revocation.
+5. Token client and server-side issuance/validation/revocation (not yet implemented).
 6. Compatibility tests for ZipLang .zl and calcutol.
 7. Security tests for path handling, process arguments, timeouts, output caps, and token tampering.
 8. Windows and Linux CI; macOS CI for the supported Python path.
 
-This PR records the design and release gates. It does not claim that the complete Doeakland parser/runtime or monthly token service has shipped.
+The initial interpreter subset is implemented and tested. Doeakland is not yet a stable general-purpose language, and the production monthly token service has not shipped.
