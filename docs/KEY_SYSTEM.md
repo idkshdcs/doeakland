@@ -31,7 +31,7 @@ Because public IPs can change (mobile networks, VPNs, ISP reassignment), an IP m
 - On application startup, validate protected entitlements before enabling protected features.
 - While a protected session is active, refresh/expiry enforcement must stop protected operations no later than 10 seconds after the entitlement expires.
 - Expiry must never delete projects, source files, libraries, or user data.
-- ZipLang's legacy calcutor path is outside the Doeakland token gate.
+- ZipLang's legacy calcutol path is outside the Doeakland token gate.
 - Offline behavior must be explicit: a signed local entitlement can be checked offline until its embedded expiry, so installed local features remain usable without a network connection while the key is valid. Offline clients cannot learn about a new revocation or IP rebind until reconnecting. No unlimited offline grace period is allowed by default.
 
 ## Renewal command
@@ -71,7 +71,7 @@ The launcher must:
 4. Show which product scope is active and the expiry date, never print the secret.
 5. Invoke the trusted CLI and return its exit code.
 6. Fail closed for protected Doeakland features if the credential is missing, invalid, expired, or has the wrong product scope.
-7. Leave legacy ZipLang calcutor calls available without a Doeakland key.
+7. Leave legacy ZipLang calcutol calls available without a Doeakland key.
 8. Never download and execute unverified code.
 
 The launcher is not an authentication system. The CLI and issuer perform cryptographic validation. Until the issuer and CLI auth commands exist, summer.cmd must not be advertised as a working key validator.
