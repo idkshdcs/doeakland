@@ -41,7 +41,9 @@ def lex(text: str) -> list[Tok]:
             raise DoeaklandSyntaxError(f"DOE001 {line}:{col}: unexpected character {text[pos]!r}")
         raw = m.group(0)
         kind = m.lastgroup or ""
-        if kind not in ("space", "comment"):
+        if kind == "space" and "\n" in raw:
+            out.append(Tok("op", ";", line, col))
+        elif kind != "comment" and kind != "space":
             out.append(Tok(kind, raw, line, col))
         n = raw.count("\n")
         if n:
@@ -98,6 +100,8 @@ class Parser:
         if self.maybe("let"):
             name = self.take(kind="ident").value
             self.take(":"); typ = self.take(kind="ident").value
+            if typ == "arr" and self.maybe("<"):
+                self.take(kind="ident"); self.take(">")
             self.take("="); return ("let", name, typ, self.expr(), t.line)
         if self.maybe("rit"):
             self.take("("); cond = self.expr(); self.take(")")
@@ -155,6 +159,15 @@ class Parser:
                     vals.append(self.expr())
                     if not self.maybe(","): break
             self.take("]"); left = ("array", vals)
+        elif self.maybe("{"):
+            pairs = []
+            if self.t.value != "}":
+                while True:
+                    key = self.take(kind="ident").value
+                    self.take(":")
+                    pairs.append((key, self.expr()))
+                    if not self.maybe(","): break
+            self.take("}"); left = ("object", pairs)
         elif t.kind == "number":
             self.take(); left = ("lit", float(t.value) if "." in t.value else int(t.value))
         elif t.kind == "string":
@@ -281,6 +294,7 @@ class Interpreter:
             if e[1] not in env: raise DoeaklandRuntimeError(f"DOE110: unknown variable {e[1]}")
             return env[e[1]]
         if k == "array": return [self._eval(x,env,file) for x in e[1]]
+        if k == "object": return {key:self._eval(value,env,file) for key,value in e[1]}
         if k == "unary":
             v = self._eval(e[2],env,file)
             return not v if e[1] == "!" and type(v) is bool else -v if e[1] == "-" and type(v) in (int,float) else self._bad("invalid unary operand")
