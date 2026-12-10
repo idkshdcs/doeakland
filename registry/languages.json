@@ -126,6 +126,7 @@
           ]
         },
         "arguments": [
+          "-Dfile.encoding=UTF-8",
           "{source}"
         ],
         "automaticInstall": false,

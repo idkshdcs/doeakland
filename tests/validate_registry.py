@@ -71,7 +71,7 @@ for language in registry.get("languages", []):
     expected_arguments = {
         "python": ["-c", "{code}"],
         "nodejs": ["-e", "{code}"],
-        "java": ["{source}"],
+        "java": ["-Dfile.encoding=UTF-8", "{source}"],
         "c": ["{source}", "-o", "{output}"],
         "cpp": ["-std=c++20", "{source}", "-o", "{output}"],
         "go": ["run", "{source}"],
