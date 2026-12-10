@@ -311,7 +311,20 @@ class Interpreter:
             v = self._eval(e[2],env,file)
             return not v if e[1] == "!" and type(v) is bool else -v if e[1] == "-" and type(v) in (int,float) else self._bad("invalid unary operand")
         if k == "binary":
-            a,b = self._eval(e[2],env,file),self._eval(e[3],env,file); op=e[1]
+            op = e[1]
+            a = self._eval(e[2], env, file)
+            if op in ("&&", "||"):
+                if type(a) is not bool:
+                    raise DoeaklandRuntimeError(f"DOE111: logical operator {op} requires bool operands")
+                if op == "&&" and not a:
+                    return False
+                if op == "||" and a:
+                    return True
+                b = self._eval(e[3], env, file)
+                if type(b) is not bool:
+                    raise DoeaklandRuntimeError(f"DOE111: logical operator {op} requires bool operands")
+                return b
+            b = self._eval(e[3], env, file)
             try:
                 if op=="+": return a+b
                 if op=="-": return a-b
@@ -324,8 +337,6 @@ class Interpreter:
                 if op=="<=": return a<=b
                 if op==">": return a>b
                 if op==">=": return a>=b
-                if op=="&&": return a is True and b is True
-                if op=="||": return a is True or b is True
             except (TypeError,ValueError,ZeroDivisionError) as exc:
                 raise DoeaklandRuntimeError(f"DOE111: invalid operation {op}: {exc}") from exc
         if k == "index":
