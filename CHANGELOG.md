@@ -2,6 +2,10 @@
 
 ## 0.202 — 2026-12-10
 
+- Add an installable Doeakland CLI package with create/verify support for SHA-256 manifested libraries.
+- Add Docker-backed sandbox execution for Python, Node.js, Java, C, C++, and Go with network isolation, read-only source/root filesystem, dropped capabilities, and resource/time limits.
+- Add library integrity and tamper-detection tests plus sandbox/library documentation.
+
 - Publish registry schema version 2 and explicit Doeakland release version 0.202.
 - Align all six supported adapter contracts with ZipLang 0.3.1, including complete registry verification and strict ZIP integrity support.
 - Promote Python, Node.js, Java, C, C++, and Go adapter contracts to `supported`.
