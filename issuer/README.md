@@ -1,10 +1,35 @@
 # Deploying the product key issuer
 
-This is a small FastAPI service for the two independent product scopes. It is **not deployed by a GitHub push**. Deploy it to a private server/container host with HTTPS before issuing customer keys.
+## Recommended: Cloudflare Workers + D1 Free
 
-## Generate signing material (run once, on a trusted machine)
+This deployment needs no paid VPS, no custom domain, and no persistent VM. Cloudflare supplies HTTPS and a `workers.dev` URL; D1 stores key hashes and revocation state durably.
 
-```bash
+You still need to sign in to a Cloudflare account and perform the one-time resource creation/deploy. A GitHub push alone cannot create resources in someone else's Cloudflare account.
+
+### 1. Install Wrangler and create the database
+
+Install Node.js 20+ and run:
+
+~~~bash
+cd issuer
+npm install --save-dev wrangler
+npx wrangler login
+npx wrangler d1 create product-key-issuer
+~~~
+
+Copy the returned database ID into `wrangler.toml`, replacing `REPLACE_WITH_D1_DATABASE_ID`. Keep the database name as `product-key-issuer`.
+
+Apply the schema:
+
+~~~bash
+npx wrangler d1 migrations apply product-key-issuer --remote
+~~~
+
+### 2. Generate the Ed25519 key pair
+
+Run once on a trusted computer. Keep the private output secret; the public output is safe to distribute.
+
+~~~bash
 python - <<'PY'
 import base64
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -13,55 +38,94 @@ key = Ed25519PrivateKey.generate()
 private = key.private_bytes(serialization.Encoding.DER, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
 public = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
 print("DOEAKLAND_ISSUER_PRIVATE_KEY=" + base64.b64encode(private).decode())
-print("DOEAKLAND_LICENSE_PUBLIC_KEY=" + base64.b64encode(public).decode())
+print("DOEAKLAND_ISSUER_PUBLIC_KEY=" + base64.b64encode(public).decode())
 PY
-```
+~~~
 
-Keep the private value only in the host's secret manager. Never commit it or place it in a client package. Configure the public value as `DOEAKLAND_LICENSE_PUBLIC_KEY` for Doeakland clients.
+### 3. Set secrets and deploy
 
-## Client configuration
+Use the exact base64 values generated above. Wrangler prompts for each value:
 
-Set these values on each Doeakland installation after deploying the issuer:
+~~~bash
+npx wrangler secret put DOEAKLAND_ISSUER_PRIVATE_KEY
+npx wrangler secret put DOEAKLAND_ISSUER_PUBLIC_KEY
+npx wrangler secret put DOEAKLAND_ISSUER_ADMIN_TOKEN
+npx wrangler deploy
+~~~
 
-```powershell
-$env:DOEAKLAND_LICENSE_ISSUER_URL = "https://your-issuer.example"
-$env:DOEAKLAND_LICENSE_PUBLIC_KEY = "<base64 raw Ed25519 public key from /api/keys/public-key>"
-```
+For the admin token, generate a long random value and keep it only on the maintainer computer. Never place it in a customer installation, source file, or public CI variable.
 
-For maintainers issuing keys from ZipLang CLI, also set `PRODUCT_KEY_ISSUER_URL` to the same HTTPS base URL and `PRODUCT_KEY_ISSUER_ADMIN_TOKEN` to the same admin secret configured on the server. Do not set or distribute the admin secret on customer machines.
+The deployed base URL will look like:
 
-## Run
+~~~text
+https://product-key-issuer.<your-cloudflare-subdomain>.workers.dev
+~~~
 
-```bash
-python -m pip install -r requirements-issuer.txt
+Confirm deployment:
+
+~~~bash
+curl https://product-key-issuer.<your-cloudflare-subdomain>.workers.dev/health
+curl https://product-key-issuer.<your-cloudflare-subdomain>.workers.dev/api/keys/public-key
+~~~
+
+### 4. Configure the clients
+
+On the maintainer computer, set the issuer URL and admin secret:
+
+~~~powershell
+$env:PRODUCT_KEY_ISSUER_URL = "https://product-key-issuer.<your-cloudflare-subdomain>.workers.dev"
+$env:PRODUCT_KEY_ISSUER_ADMIN_TOKEN = "<maintainer-only-admin-secret>"
+~~~
+
+On Doeakland client machines, set:
+
+~~~powershell
+$env:DOEAKLAND_LICENSE_ISSUER_URL = "https://product-key-issuer.<your-cloudflare-subdomain>.workers.dev"
+$env:DOEAKLAND_LICENSE_PUBLIC_KEY = "<base64-public-key>"
+~~~
+
+ZipLang client machines need `PRODUCT_KEY_ISSUER_URL`. The public key is checked by Doeakland's local signature verifier; ZipLang verifies the signed token at the issuer.
+
+### 5. Test locally
+
+~~~bash
+npm test
+~~~
+
+The Node test suite covers issue, verification, IP binding, reset/revocation, product scope, health, and public-key retrieval.
+
+## Free-tier capacity and heartbeat
+
+Cloudflare's published Workers Free limit is 100,000 requests/day. D1 Free includes 5 million rows read/day, 100,000 rows written/day, and 5 GB total storage. Both clients use a five-minute heartbeat: about 288 checks per continuously running installation per day. The Worker request quota is the likely first limit, with a theoretical ceiling of about 347 always-running installations if all requests were heartbeats; actual capacity is lower because other account Worker traffic shares the quota.
+
+Exceeding a free daily quota causes requests or database queries to fail until the quota resets. Protected clients fail closed. This is a zero-cost early deployment, not an uptime guarantee. Check the Cloudflare dashboard for actual usage.
+
+## FastAPI alternative (local or self-hosted)
+
+The original FastAPI service remains in `app.py`. For local development:
+
+~~~bash
+python -m pip install -r ../requirements-issuer.txt
 export DOEAKLAND_ISSUER_PRIVATE_KEY='...'
 export DOEAKLAND_ISSUER_ADMIN_TOKEN='a-long-random-admin-secret'
-export DOEAKLAND_ISSUER_DB='/var/lib/doeakland-issuer/issuer.sqlite3'
-uvicorn issuer.app:app --host 0.0.0.0 --port 8080
-```
+export DOEAKLAND_ISSUER_DB='./issuer.sqlite3'
+uvicorn app:app --host 127.0.0.1 --port 8080
+~~~
 
-Put an HTTPS reverse proxy in front. If using a proxy, set `ISSUER_TRUSTED_PROXY_IPS` to the exact proxy peer IPs; do not trust arbitrary X-Forwarded-For values. Persist the SQLite directory and back it up. Run one issuer worker while using SQLite; use a transactional shared database before horizontal scaling.
+Do not use SQLite on an ephemeral hosting filesystem. For a server deployment, use persistent storage and HTTPS.
 
 ## API
 
 - `GET /health`
 - `GET /api/keys/public-key`
 - `POST /api/keys/issue` (requires `X-Issuer-Admin`)
-- `POST /api/keys/reset` (requires `X-Issuer-Admin`; revokes previous key for that product/install)
-- `POST /api/keys/verify` (checks signature, product record, revocation, expiry, installation ID, and current IP)
+- `POST /api/keys/reset` (requires `X-Issuer-Admin`; revokes previous key for same product/install)
+- `POST /api/keys/verify` (checks signature, product, installation ID, current IP, expiry, and revocation)
 
 Issue JSON example:
 
-```json
+~~~json
 {"product":"doeakland","repository_url":"https://github.com/idkshdcs/doeakland","installation_id":"<stable-installation-id>"}
-```
+~~~
 
-ZipLang scope requires the exact ZipLang repository URL. A key lasts 30 days. Issue/reset are admin-only: never expose the admin token in a public desktop app or CLI. The current implementation binds the public IP observed by the service; an IP change fails verification. A human-operated recovery procedure is required before re-binding.
-
-## Production caveats
-
-- This API currently uses SQLite and is intended for a single instance.
-- There is no self-service customer checkout/account system.
-- Both clients perform an online entitlement heartbeat every 10 seconds while protected processes remain active.
-- IP recovery is an admin-only reset: it revokes the previous product/install key and binds a replacement to the current observed IP.
-- The service must still be deployed and monitored; the repository itself is not an issuer.
+ZipLang scope requires the exact ZipLang repository URL. A key lasts 30 days. Issue/reset are admin-only. Cloudflare Worker uses the edge-provided `CF-Connecting-IP` header and does not trust arbitrary forwarded headers.
