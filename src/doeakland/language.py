@@ -226,6 +226,7 @@ class Interpreter:
         self.steps = 0
         self.depth = 0
         self.loaded: set[Path] = set()
+        self._env_types: dict[int, dict[str, str]] = {}
 
     def tick(self, line: int) -> None:
         self.steps += 1
@@ -248,10 +249,15 @@ class Interpreter:
             elif kind == "let":
                 _, name, typ, expr, line = s; value = self._eval(expr, env, file)
                 self._type(value, typ, line); env[name] = value
+                self._env_types.setdefault(id(env), {})[name] = typ
             elif kind == "set":
                 _, name, expr, line = s
                 if name not in env: raise DoeaklandRuntimeError(f"DOE102 {line}: unknown variable {name}")
-                value = self._eval(expr, env, file); env[name] = value
+                value = self._eval(expr, env, file)
+                declared_type = self._env_types.get(id(env), {}).get(name)
+                if declared_type is not None:
+                    self._type(value, declared_type, line)
+                env[name] = value
             elif kind == "if":
                 condition = self._eval(s[1], env, file)
                 if type(condition) is not bool:
@@ -263,12 +269,18 @@ class Interpreter:
                 if any(type(x) not in (int,float) for x in (start,end,inc)) or inc == 0:
                     raise DoeaklandRuntimeError(f"DOE103 {line}: range bounds and non-zero step must be numbers")
                 for value in self._bounded_range(start, end, inc, line):
-                    local = dict(env); local[name] = value; self._exec(block, local, file)
+                    local = dict(env)
+                    self._env_types[id(local)] = dict(self._env_types.get(id(env), {}))
+                    local[name] = value
+                    self._exec(block, local, file)
             elif kind == "each":
                 _, name, seq, block, line = s; value = self._eval(seq, env, file)
                 if not isinstance(value, list): raise DoeaklandRuntimeError(f"DOE104 {line}: valo expects an array")
                 for item in value:
-                    local = dict(env); local[name] = item; self._exec(block, local, file)
+                    local = dict(env)
+                    self._env_types[id(local)] = dict(self._env_types.get(id(env), {}))
+                    local[name] = item
+                    self._exec(block, local, file)
             elif kind == "fun":
                 self.functions[s[1]] = s
             elif kind == "return":
@@ -286,7 +298,10 @@ class Interpreter:
             elif kind == "try":
                 try: self._exec(s[1], env, file)
                 except (DoeaklandRuntimeError, DoeaklandSyntaxError) as exc:
-                    local = dict(env); local[s[2]] = {"code":"DOE100","message":str(exc)}
+                    local = dict(env)
+                    self._env_types[id(local)] = dict(self._env_types.get(id(env), {}))
+                    local[s[2]] = {"code":"DOE100","message":str(exc)}
+                    self._env_types[id(local)][s[2]] = "obj"
                     self._exec(s[3], local, file)
 
     def _bounded_range(self, start, end, step, line):
@@ -373,7 +388,10 @@ class Interpreter:
             fn=self.functions[name]
             if len(args)!=len(fn[2]): raise DoeaklandRuntimeError(f"DOE117: {name} expects {len(fn[2])} arguments")
             local={}
-            for (pn,pt),v in zip(fn[2],args): self._type(v,pt,fn[-1]); local[pn]=v
+            self._env_types[id(local)] = {}
+            for (pn,pt),v in zip(fn[2],args):
+                self._type(v,pt,fn[-1]); local[pn]=v
+                self._env_types[id(local)][pn] = pt
             self.depth+=1
             try:
                 try: self._exec(fn[4],local,file)
