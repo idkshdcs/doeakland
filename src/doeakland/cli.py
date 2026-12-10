@@ -313,6 +313,7 @@ def main() -> int:
             print(f"Syntax OK: {source}")
             return 0
         if args.command == "run":
+            require_entitlement()
             run_file(args.source)
             return 0
         if args.command == "library" and args.library_command == "create":\n            require_entitlement()
