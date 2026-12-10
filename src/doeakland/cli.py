@@ -194,8 +194,10 @@ def sandbox_run(language: str, source: Path, timeout: int) -> int:
     if language not in LANGUAGES:
         raise DoeaklandError(f"Unsupported language: {language}")
     image, command_template, extensions = LANGUAGES[language]
+    if source.is_symlink():
+        raise DoeaklandError("Sandbox input must not be a symbolic link.")
     source = source.resolve(strict=True)
-    if not source.is_file() or source.is_symlink():
+    if not source.is_file():
         raise DoeaklandError("Sandbox input must be a regular source file.")
     if source.suffix.lower() not in extensions:
         raise DoeaklandError(f"{language} source must use one of: {', '.join(extensions)}")
