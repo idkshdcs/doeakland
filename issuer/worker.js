@@ -106,7 +106,10 @@ async function issue(body, request, env) {
     installation_id: body.installation_id, ip, iat: now, exp: expires,
   };
   const payload = encoder.encode(JSON.stringify(claims));
-  const signature = new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, await signingKey(env), payload));
+  const privateKey = await signingKey(env);
+  const signature = new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, privateKey, payload));
+  const pairMatches = await crypto.subtle.verify({ name: "Ed25519" }, await verificationKey(env), signature, payload);
+  if (!pairMatches) return json({ detail: "Issuer signing and verification keys do not match" }, 503);
   const token = base64UrlEncode(payload) + "." + base64UrlEncode(signature);
   const tokenHash = await sha256Hex(token);
 
