@@ -168,7 +168,7 @@ run batch "scripts/build.bat"
 run powershell "scripts/deploy.ps1"
 ~~~
 
-This is a Doeakland run statement, not ZipLang's calcutol adapter syntax. It launches the installed runtime with a fixed argument contract. Batch necessarily executes through cmd.exe; its script path is quoted before command parsing, and paths containing `%` are rejected because cmd.exe expands percent variables. PowerShell executes through pwsh or powershell.exe. These are process boundaries, not security sandboxes. They inherit the current user's permissions unless a separate OS sandbox is enabled. Never run untrusted scripts.
+This is a Doeakland run statement, not ZipLang's calcutol adapter syntax. It launches the installed runtime with a fixed argument contract. Batch necessarily executes through cmd.exe; its script path is passed as a quoted call target to cmd.exe, and paths containing `%` are rejected because cmd.exe expands percent variables. PowerShell executes through pwsh or powershell.exe. These are process boundaries, not security sandboxes. They inherit the current user's permissions unless a separate OS sandbox is enabled. Never run untrusted scripts.
 
 Python, Batch, and PowerShell are the only direct runtimes in this design. Do not bundle all language toolchains into the default install. ZipLang's existing calcutol adapters continue to support the separate Doeakland 0.202 registry languages (Python, Node.js, Java, C, C++, Go) without being silently migrated to the direct-runtime path.
 
