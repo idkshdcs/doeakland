@@ -1,11 +1,10 @@
 # Changelog
 
-## Unreleased — language and monthly key specification
+## Unreleased — initial language runtime
 
-- Record the proposed Doeakland grammar for variables, types, conditions, loops, functions, arrays, objects, imports, and error handling.
-- Specify direct Python, Windows Batch, and PowerShell runtime behavior separately from ZipLang's legacy calcutol adapters.
-- Document product-scoped one-month keys, public-IP/installation binding, resetkey flow, 10-second expiry enforcement, and summer.cmd launcher requirements.
-- These are design contracts; the complete language runtime and production key issuer are not claimed as shipped.
+- Add a real Doeakland lexer, parser, AST evaluator, and CLI `run` / `check` commands for the initial documented language subset.
+- Add tests for variables, output, conditions, loops, functions, arrays, objects, and error handling.
+- Keep the monthly key issuer and enforcement explicitly incomplete; the key contract is documented but no production issuer is shipped.
 
 
 ## 0.202 — 2026-12-10
