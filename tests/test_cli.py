@@ -2,10 +2,11 @@ import hashlib
 import json
 import tempfile
 import unittest
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
-from doeakland.cli import DoeaklandError, MANIFEST, create_library, sandbox_run, verify_library
+from doeakland.cli import DoeaklandError, MANIFEST, _capture_bounded, create_library, sandbox_run, verify_library
 
 
 class LibraryTests(unittest.TestCase):
@@ -55,6 +56,27 @@ class LibraryTests(unittest.TestCase):
             output.mkdir()
             with self.assertRaisesRegex(DoeaklandError, "already exists"):
                 create_library(source, output, "example", "1.0.0")
+
+    def test_bounded_capture_keeps_normal_stdout_and_stderr(self):
+        code = "import sys; print('out'); print('err', file=sys.stderr)"
+        returncode, stdout, stderr = _capture_bounded([sys.executable, "-c", code], 5)
+        self.assertEqual(returncode, 0)
+        self.assertEqual(stdout, b"out\\n")
+        self.assertEqual(stderr, b"err\\n")
+
+    def test_bounded_capture_stops_stdout_overflow(self):
+        code = "import sys; sys.stdout.write('x' * (1024 * 1024 + 1)); sys.stdout.flush()"
+        with self.assertRaisesRegex(DoeaklandError, "output exceeded 1 MiB"):
+            _capture_bounded([sys.executable, "-c", code], 5)
+
+    def test_bounded_capture_stops_stderr_overflow(self):
+        code = "import sys; sys.stderr.write('x' * (1024 * 1024 + 1)); sys.stderr.flush()"
+        with self.assertRaisesRegex(DoeaklandError, "output exceeded 1 MiB"):
+            _capture_bounded([sys.executable, "-c", code], 5)
+
+    def test_bounded_capture_enforces_timeout(self):
+        with self.assertRaisesRegex(DoeaklandError, "timed out"):
+            _capture_bounded([sys.executable, "-c", "import time; time.sleep(5)"], 0.1)
 
     def test_sandbox_refuses_host_execution_when_docker_missing(self):
         with tempfile.TemporaryDirectory() as temporary:
