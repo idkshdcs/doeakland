@@ -37,6 +37,8 @@ require(registry.get("version") == "0.202", "Doeakland release version must be 0
 require(release_version == registry.get("version"), "VERSION and registry release version must match")
 require(registry_schema.get("properties", {}).get("version", {}).get("const") == "0.202",
         "registry schema must pin the current release version")
+require(registry_schema.get("properties", {}).get("schemaVersion", {}).get("const") == 2,
+        "registry schema must pin schema version 2")
 require(registry.get("registry") == "Doeakland", "registry identity must be Doeakland")
 require(snippets.get("schemaVersion") == 1, "unsupported snippets schemaVersion")
 require(schema.get("$schema", "").endswith("2020-12/schema"), "adapter schema must use JSON Schema 2020-12")
@@ -77,8 +79,19 @@ for language in registry.get("languages", []):
     require(runtime.get("arguments") == expected_arguments.get(language_id),
             f"{language_id}: fixed runtime argument contract mismatch")
     executables = runtime.get("executables")
-    require(isinstance(executables, dict) and executables,
-            f"{language_id}: executable map is required")
+    require(isinstance(executables, dict) and
+            set(executables) == {"windows", "linux", "macos"},
+            f"{language_id}: executable map must cover Windows, Linux, and macOS")
+    expected_executables = {
+        "python": {"windows": ["python"], "linux": ["python3", "python"], "macos": ["python3", "python"]},
+        "nodejs": {"windows": ["node"], "linux": ["node"], "macos": ["node"]},
+        "java": {"windows": ["java"], "linux": ["java"], "macos": ["java"]},
+        "c": {"windows": ["gcc", "clang"], "linux": ["gcc", "clang"], "macos": ["clang", "gcc"]},
+        "cpp": {"windows": ["g++", "clang++"], "linux": ["g++", "clang++"], "macos": ["clang++", "g++"]},
+        "go": {"windows": ["go"], "linux": ["go"], "macos": ["go"]},
+    }
+    require(executables == expected_executables.get(language_id),
+            f"{language_id}: platform executable allowlist mismatch")
     for platform, names in executables.items():
         require(platform in {"windows", "linux", "macos"},
                 f"{language_id}: unsupported platform key {platform!r}")
@@ -105,7 +118,7 @@ for language in registry.get("languages", []):
     require(execution.get("shell") is False,
             f"{language_id}: shell execution must be disabled")
     timeout = execution.get("timeoutSeconds")
-    require(isinstance(timeout, int) and not isinstance(timeout, bool) and 1 <= timeout <= 300,
+    require(isinstance(timeout, int) and not isinstance(timeout, bool) and 1 <= timeout <= 30,
             f"{language_id}: timeoutSeconds must be between 1 and 300")
     require(execution.get("supportsCancellation") is True,
             f"{language_id}: cancellation support is required")
