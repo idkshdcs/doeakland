@@ -13,7 +13,7 @@
 
 Doeakland 0.202 publishes six `supported` adapters: Python, Node.js, Java, C, C++, and Go. The registry uses schema version 2 and declares release version `0.202` independently from its schema version. Each entry records its upstream repository and exact branch, local executable/toolchain names, no-shell process policy, timeout, cancellation, and manual-install requirement. See [registry/languages.json](registry/languages.json) and the per-language adapter notes under [adapters/](adapters/).
 
-**Runtime contract:** ZipLang 0.3.0 consumes this versioned registry and routes all six languages through one adapter execution host. Each adapter requires a user-installed runtime/toolchain, uses a no-shell process contract, and inherits the user's OS permissions; it is not a sandbox.
+**Runtime contract:** ZipLang 0.3.1 consumes this versioned registry and routes all six languages through one adapter execution host. Each adapter requires a user-installed runtime/toolchain, uses a no-shell process contract, and inherits the user's OS permissions; it is not a sandbox.
 
 ## Supported adapters
 
@@ -37,7 +37,7 @@ All six adapters are marked `supported` in Doeakland 0.202 and require the match
 | Doeakland registry | [registry/languages.json](registry/languages.json) |
 | Adapter notes | [adapters/python/README.md](adapters/python/README.md) |
 
-ZipLang 0.3.0 syntax:
+ZipLang 0.3.1 syntax:
 
 ```zl
 calcutol:python("""

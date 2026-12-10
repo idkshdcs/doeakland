@@ -1,6 +1,6 @@
 # Doeakland Go adapter
 
-**Status:** Supported in Doeakland 0.202 with ZipLang 0.3.0; requires the documented local runtime/toolchain.
+**Status:** Supported in Doeakland 0.202 with ZipLang 0.3.1; requires the documented local runtime/toolchain.
 
 - Upstream: https://github.com/golang/go
 - Branch: https://github.com/golang/go/tree/master

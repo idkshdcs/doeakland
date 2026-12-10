@@ -34,7 +34,7 @@
       },
       "ziplang": {
         "syntax": "calcutol:python(code)",
-        "minimumVersion": "0.3.0",
+        "minimumVersion": "0.3.1",
         "adapterStatus": "supported"
       },
       "execution": {
@@ -84,7 +84,7 @@
       },
       "ziplang": {
         "syntax": "calcutol:nodejs(code)",
-        "minimumVersion": "0.3.0",
+        "minimumVersion": "0.3.1",
         "adapterStatus": "supported"
       },
       "execution": {
@@ -134,7 +134,7 @@
       },
       "ziplang": {
         "syntax": "calcutol:java(code)",
-        "minimumVersion": "0.3.0",
+        "minimumVersion": "0.3.1",
         "adapterStatus": "supported"
       },
       "execution": {
@@ -188,7 +188,7 @@
       },
       "ziplang": {
         "syntax": "calcutol:c(code)",
-        "minimumVersion": "0.3.0",
+        "minimumVersion": "0.3.1",
         "adapterStatus": "supported"
       },
       "execution": {
@@ -243,7 +243,7 @@
       },
       "ziplang": {
         "syntax": "calcutol:cpp(code)",
-        "minimumVersion": "0.3.0",
+        "minimumVersion": "0.3.1",
         "adapterStatus": "supported"
       },
       "execution": {
@@ -293,7 +293,7 @@
       },
       "ziplang": {
         "syntax": "calcutol:go(code)",
-        "minimumVersion": "0.3.0",
+        "minimumVersion": "0.3.1",
         "adapterStatus": "supported"
       },
       "execution": {

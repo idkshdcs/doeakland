@@ -10,7 +10,8 @@
     "upstream",
     "runtime",
     "ziplang",
-    "execution"
+    "execution",
+    "documentation"
   ],
   "properties": {
     "id": {
@@ -22,11 +23,7 @@
       "minLength": 1
     },
     "status": {
-      "enum": [
-        "experimental",
-        "supported",
-        "deprecated"
-      ]
+      "const": "supported"
     },
     "upstream": {
       "type": "object",
@@ -62,15 +59,42 @@
       "properties": {
         "executables": {
           "type": "object",
-          "additionalProperties": {
-            "type": "array",
-            "items": {
-              "type": "string"
+          "required": [
+            "windows",
+            "linux",
+            "macos"
+          ],
+          "properties": {
+            "windows": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.+-]+$"
+              }
+            },
+            "linux": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.+-]+$"
+              }
+            },
+            "macos": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.+-]+$"
+              }
             }
-          }
+          },
+          "additionalProperties": false
         },
         "arguments": {
           "type": "array",
+          "minItems": 1,
           "items": {
             "type": "string"
           }
@@ -84,7 +108,8 @@
             "temporary-file"
           ]
         }
-      }
+      },
+      "additionalProperties": false
     },
     "ziplang": {
       "type": "object",
@@ -98,16 +123,13 @@
           "type": "string"
         },
         "minimumVersion": {
-          "type": "string"
+          "const": "0.3.1"
         },
         "adapterStatus": {
-          "enum": [
-            "experimental",
-            "supported",
-            "deprecated"
-          ]
+          "const": "supported"
         }
-      }
+      },
+      "additionalProperties": false
     },
     "execution": {
       "type": "object",
@@ -120,7 +142,8 @@
         "maxSourceBytes",
         "maxOutputBytesPerStream",
         "outputEncoding",
-        "workingDirectory"
+        "workingDirectory",
+        "captures"
       ],
       "properties": {
         "mode": {
@@ -136,6 +159,8 @@
         },
         "captures": {
           "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
           "items": {
             "enum": [
               "stdout",
@@ -144,10 +169,10 @@
           }
         },
         "supportsCancellation": {
-          "type": "boolean"
+          "const": true
         },
         "inheritsUserPermissions": {
-          "type": "boolean"
+          "const": true
         },
         "maxSourceBytes": {
           "const": 65536
@@ -161,7 +186,8 @@
         "workingDirectory": {
           "const": "project"
         }
-      }
+      },
+      "additionalProperties": false
     },
     "documentation": {
       "type": "string",

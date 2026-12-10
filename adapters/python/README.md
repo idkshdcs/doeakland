@@ -1,6 +1,6 @@
 # Doeakland Python adapter
 
-**Status:** Supported in Doeakland 0.202 with ZipLang 0.3.0; requires the documented local Python runtime.
+**Status:** Supported in Doeakland 0.202 with ZipLang 0.3.1; requires the documented local Python runtime.
 
 ## Upstream and branch
 

@@ -1,6 +1,6 @@
 # Doeakland C++ adapter
 
-**Status:** Supported in Doeakland 0.202 with ZipLang 0.3.0; requires the documented local runtime/toolchain.
+**Status:** Supported in Doeakland 0.202 with ZipLang 0.3.1; requires the documented local runtime/toolchain.
 
 - Upstream/toolchain source: https://github.com/gcc-mirror/gcc
 - Branch: https://github.com/gcc-mirror/gcc/tree/master
