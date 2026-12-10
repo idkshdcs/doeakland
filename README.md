@@ -98,7 +98,7 @@ To use the repository as a local catalog checkout after the registry is merged:
 git clone https://github.com/idkshdcs/doeakland .doeakland
 ```
 
-ZipLang does not fetch the registry or install language runtimes during program execution. Existing calcutol calls remain the no-monthly-key compatibility path. All standalone Doeakland product operations (language execution, direct runtimes, verified-library operations, and the Docker sandbox) require a Doeakland-scoped monthly entitlement; only help and authentication/bootstrap commands are exempt. See [the key system contract](docs/KEY_SYSTEM.md).
+ZipLang does not fetch the registry or install language runtimes during program execution. Existing calcutol calls remain the no-monthly-key compatibility path. The intended policy is that standalone Doeakland product operations (language execution, direct runtimes, verified-library operations, and the Docker sandbox) require a Doeakland-scoped monthly entitlement. The production issuer and CLI enforcement are not wired yet, so this release does not yet enforce that policy. See [the key system contract](docs/KEY_SYSTEM.md).
 
 ## Doeakland language runtime
 
