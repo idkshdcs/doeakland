@@ -106,8 +106,8 @@ for language in registry.get("languages", []):
                     f"{language_id}: executable must be a bare command name, not a path: {name!r}")
 
     ziplang = language["ziplang"]
-    require(isinstance(ziplang.get("syntax"), str) and ziplang["syntax"],
-            f"{language_id}: ZipLang syntax is required")
+    require(ziplang.get("syntax") == f"calcutol:{language_id}(code)",
+            f"{language_id}: ZipLang syntax must match its canonical adapter identifier")
     require(isinstance(ziplang.get("minimumVersion"), str) and ziplang["minimumVersion"],
             f"{language_id}: minimumVersion is required")
     require(ziplang.get("adapterStatus") == "supported",
@@ -137,6 +137,9 @@ for language in registry.get("languages", []):
             f"{language_id}: adapter working directory must be the project")
     require(set(execution.get("captures", [])) >= {"stdout", "stderr"},
             f"{language_id}: stdout and stderr capture are required")
+    expected_doc_url = f"https://github.com/idkshdcs/doeakland/blob/main/adapters/{language_id}/README.md"
+    require(language.get("documentation") == expected_doc_url,
+            f"{language_id}: documentation URL must match its canonical adapter page")
     github_url(language.get("documentation", ""))
     adapter_doc = ROOT / "adapters" / language_id / "README.md"
     require(adapter_doc.is_file() and
@@ -145,6 +148,8 @@ for language in registry.get("languages", []):
 
 
 expected_languages = {"python", "nodejs", "java", "c", "cpp", "go"}
+require(list(languages) == ["python", "nodejs", "java", "c", "cpp", "go"],
+        "supported adapters must use the canonical deterministic registry order")
 require(set(languages) == expected_languages,
         f"release 0.202 must publish exactly these six adapters: {sorted(expected_languages)}")
 
