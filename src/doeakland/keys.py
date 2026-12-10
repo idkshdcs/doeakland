@@ -122,7 +122,7 @@ def verify_online(token: str) -> dict[str, Any]:
     if not base:
         raise EntitlementError("Online issuer is not configured; set DOEAKLAND_LICENSE_ISSUER_URL.")
     claims = verify_token(token)
-    body = json.dumps({"token": token, "installation_id": installation_id()}).encode("utf-8")
+    body = json.dumps({"token": token, "product": PRODUCT, "installation_id": installation_id()}).encode("utf-8")
     request = urllib.request.Request(
         base + "/api/keys/verify", data=body,
         headers={"Content-Type": "application/json"}, method="POST",
