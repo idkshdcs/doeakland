@@ -92,14 +92,14 @@ try {
 
     def test_logical_operators_short_circuit(self):
         output = self.run_source("""
-fun side_effect-ru() -> bool {
+fun side_effect() -> bool {
     ut("evaluated")
     ret true
 }
-let and_result-ru: bool = false && side_effect-ru()
-let or_result-ru: bool = true || side_effect-ru()
-ut(and_result-ru)
-ut(or_result-ru)
+let and_result: bool = false && side_effect()
+let or_result: bool = true || side_effect()
+ut(and_result)
+ut(or_result)
 """)
         self.assertEqual(output, [False, True])
 
