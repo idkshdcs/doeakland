@@ -39,6 +39,8 @@ Doeakland is an independent language. It is not Python syntax, not a ZipLang dia
 | try | Start an error-handling region | Approved |
 | err | Error handler / binding | Approved |
 | run | Invoke a Doeakland-managed language runtime | Proposed; requires review |
+| in | Introduce a collection in a valo loop | Proposed syntax marker |
+| step | Set an explicit riot increment | Proposed syntax marker |
 
 The earlier r input/output idea remains unresolved and is not a keyword. ut means output only; it does not read standard input.
 
