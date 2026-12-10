@@ -210,16 +210,16 @@ class Parser:
             self.maybe(";")
         return body
 
-def _batch_command(target: Path) -> list[str]:
-    # cmd.exe parses the /c argument as command text, not as a normal argv
-    # element. Quote the complete path and disable delayed expansion so
-    # metacharacters in a valid filename cannot become additional commands.
+def _batch_command(target: Path) -> str:
+    # Pass a deliberately constructed Windows command line verbatim. Passing
+    # an argv list makes subprocess.list2cmdline escape the embedded quotes in
+    # a way cmd.exe does not interpret as a quoted path.
     raw_path = str(target)
     if "%" in raw_path:
         raise DoeaklandRuntimeError(
             "DOE125: Batch script paths containing '%' are not supported because cmd.exe expands percent variables."
         )
-    return ["cmd.exe", "/d", "/v:off", "/c", f'call "{raw_path}"']
+    return f'cmd.exe /d /v:off /s /c ""{raw_path}""'
 
 
 class _Return(Exception):
