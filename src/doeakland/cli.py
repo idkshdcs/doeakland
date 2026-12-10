@@ -316,16 +316,19 @@ def main() -> int:
             require_entitlement()
             run_file(args.source)
             return 0
-        if args.command == "library" and args.library_command == "create":\n            require_entitlement()
+        if args.command == "library" and args.library_command == "create":
+            require_entitlement()
             create_library(args.source, args.destination, args.name, args.version)
             count = verify_library(args.destination)
             print(f"Verified Doeakland library {args.name}@{args.version}: {count} files")
             return 0
-        if args.command == "library" and args.library_command == "verify":\n            require_entitlement()
+        if args.command == "library" and args.library_command == "verify":
+            require_entitlement()
             count = verify_library(args.library)
             print(f"VERIFIED: {args.library} ({count} files)")
             return 0
-        if args.command == "sandbox" and args.sandbox_command == "run":\n            require_entitlement()
+        if args.command == "sandbox" and args.sandbox_command == "run":
+            require_entitlement()
             if not 1 <= args.timeout <= 60:
                 raise DoeaklandError("Sandbox timeout must be between 1 and 60 seconds.")
             return sandbox_run(args.language, args.source, args.timeout)
