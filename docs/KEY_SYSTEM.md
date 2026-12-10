@@ -5,8 +5,10 @@
 ## Product scopes
 
 A key is issued for exactly one product:
-- zipland (ZipLang product scope)
-- doeakland (Doeakland product scope)
+- zipland (ZipLang product scope; authorizes only ZipLang-protected features)
+- doeakland (Doeakland product scope; authorizes Doeakland language, library, sandbox, and direct-runtime features)
+
+The authentication bootstrap itself remains available without a key: help, createkey, resetkey, and auth status. A key from one product must never authorize the other.
 
 A key issued for one product must never authorize the other. The CLI accepts one selector per issuance request:
 
