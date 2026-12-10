@@ -9,11 +9,13 @@
 - `snippets/` — reusable source snippets and ZipLang examples, indexed by `snippets/index.json`.
 - `adapters/` — integration notes and contracts for each runtime.
 - `src/doeakland/` — Python 3.11+ CLI for verified libraries and Docker-backed sandbox execution.
-- `docs/LIBRARIES.md` and `docs/SANDBOX.md` — library format and sandbox security contract.\n- `docs/DOEAKLAND_LANGUAGE.md` — accepted language vocabulary and implementation gates.
+- `docs/LIBRARIES.md` and `docs/SANDBOX.md` — library format and sandbox security contract.
+- `docs/DOEAKLAND_LANGUAGE.md` — language vocabulary, proposed grammar, and direct-runtime contract.
+- `docs/KEY_SYSTEM.md` — one-month product-scoped key, IP binding, renewal, and launcher contract.
 
 ## Language catalog
 
-Doeakland 0.202's legacy adapter catalog publishes six `supported` entries for ZipLang's `calcutor` path: Python, Node.js, Java, C, C++, and Go. This is separate from Doeakland's direct-runtime proposal. The registry uses schema version 2 and declares release version `0.202` independently from its schema version. Each entry records its upstream repository and exact branch, local executable/toolchain names, no-shell process policy, timeout, cancellation, and manual-install requirement. See [registry/languages.json](registry/languages.json) and the per-language adapter notes under [adapters/](adapters/).
+Doeakland 0.202's legacy adapter catalog publishes six `supported` entries for ZipLang's `calcutol` path: Python, Node.js, Java, C, C++, and Go. This is separate from Doeakland's direct-runtime proposal. The registry uses schema version 2 and declares release version `0.202` independently from its schema version. Each entry records its upstream repository and exact branch, local executable/toolchain names, no-shell process policy, timeout, cancellation, and manual-install requirement. See [registry/languages.json](registry/languages.json) and the per-language adapter notes under [adapters/](adapters/).
 
 **Runtime contract:** ZipLang 0.3.1 consumes the six-language adapter catalog. Doeakland also provides a separate Docker-backed sandbox runner. The legacy ZipLang adapter path remains local child-process execution and is not sandboxed unless the Doeakland sandbox is explicitly used.
 
@@ -49,6 +51,28 @@ print("Hello from Python")
 
 This calls a Python executable already installed on the user's machine. It does not download CPython or run code on a Doeakland server. ZipLang starts the runtime as a child process, captures output, supports cancellation, and enforces a 30-second limit. Foreign code inherits the current user's operating-system permissions; only trusted code should be run.
 
+## Doeakland direct runtimes (proposed)
+
+Doeakland source/runtime is intended to execute these languages directly, without ZipLang's calcutol adapter syntax:
+
+| Language | File type | Runtime |
+|---|---|---|
+| Python | .py | Installed python / python3 |
+| Batch | .bat / .cmd | Windows cmd.exe (Windows only) |
+| PowerShell | .ps1 | pwsh or powershell.exe |
+
+Example source-level proposal:
+
+~~~doe
+run python "scripts/task.py"
+run batch "scripts/build.bat"
+run powershell "scripts/deploy.ps1"
+~~~
+
+This direct-runtime path is separate from the six-language legacy adapter catalog above. It requires a Doeakland-scoped monthly key. Batch and PowerShell inherit the current user's OS permissions and are not a sandbox. The source grammar and runtime are proposed, not shipped as a complete stable implementation.
+
+See [Doeakland language specification](docs/DOEAKLAND_LANGUAGE.md) and [monthly key contract](docs/KEY_SYSTEM.md).
+
 ## Use snippets
 
 Browse `snippets/index.json`, then copy a snippet into your own project. Snippets are source examples, not auto-run install scripts.
@@ -74,7 +98,7 @@ To use the repository as a local catalog checkout after the registry is merged:
 git clone https://github.com/idkshdcs/doeakland .doeakland
 ```
 
-ZipLang does not fetch the registry or install language runtimes during program execution. Existing calcutor calls remain the no-monthly-key compatibility path. Doeakland-native language features and direct runtimes are protected by a separate product-scoped monthly entitlement; see [the key system contract](docs/KEY_SYSTEM.md).
+ZipLang does not fetch the registry or install language runtimes during program execution. Existing calcutol calls remain the no-monthly-key compatibility path. Doeakland-native language features and direct runtimes are protected by a separate product-scoped monthly entitlement; see [the key system contract](docs/KEY_SYSTEM.md).
 
 ## Doeakland CLI: libraries and sandbox
 
