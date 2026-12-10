@@ -20,6 +20,7 @@ class IssueRequest(BaseModel):
 
 class VerifyRequest(BaseModel):
     token: str = Field(min_length=20,max_length=8192)
+    product: Literal["doeakland","ziplang"]
     installation_id: str = Field(min_length=8,max_length=256)
 
 def _db():
