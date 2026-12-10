@@ -287,7 +287,8 @@ class Interpreter:
 
     def _bounded_range(self, start, end, step, line):
         count = 0; value = start
-        while (value <= end if step > 0 else value >= end):
+        epsilon = 1e-12 * max(1.0, abs(float(start)), abs(float(end)))
+        while (value <= end + epsilon if step > 0 else value >= end - epsilon):
             if count >= MAX_STEPS: raise DoeaklandRuntimeError(f"DOE107 {line}: riot iteration limit exceeded")
             yield value; value += step; count += 1
 
