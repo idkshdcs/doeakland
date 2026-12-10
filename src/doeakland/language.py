@@ -210,6 +210,18 @@ class Parser:
             self.maybe(";")
         return body
 
+def _batch_command(target: Path) -> list[str]:
+    # cmd.exe parses the /c argument as command text, not as a normal argv
+    # element. Quote the complete path and disable delayed expansion so
+    # metacharacters in a valid filename cannot become additional commands.
+    raw_path = str(target)
+    if "%" in raw_path:
+        raise DoeaklandRuntimeError(
+            "DOE125: Batch script paths containing '%' are not supported because cmd.exe expands percent variables."
+        )
+    return ["cmd.exe", "/d", "/v:off", "/s", "/c", f'""{raw_path}""']
+
+
 class _Return(Exception):
     def __init__(self, value: Any): self.value = value
 
@@ -373,7 +385,7 @@ class Interpreter:
             raise DoeaklandRuntimeError(f"DOE118 {line}: runtime script must be an existing file inside the project root")
         suffix=target.suffix.lower()
         if runtime=="python" and suffix==".py": cmd=["python" if __import__("os").name=="nt" else "python3",str(target)]
-        elif runtime=="batch" and suffix in (".bat",".cmd") and __import__("os").name=="nt": cmd=["cmd.exe","/d","/c",str(target)]
+        elif runtime=="batch" and suffix in (".bat",".cmd") and __import__("os").name=="nt": cmd=_batch_command(target)
         elif runtime=="powershell" and suffix==".ps1":
             import shutil
             host=shutil.which("pwsh") or shutil.which("powershell")
