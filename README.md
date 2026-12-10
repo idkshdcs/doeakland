@@ -15,6 +15,19 @@ Doeakland 0.202 publishes six `supported` adapters: Python, Node.js, Java, C, C+
 
 **Runtime contract:** ZipLang 0.3.0 consumes this versioned registry and routes all six languages through one adapter execution host. Each adapter requires a user-installed runtime/toolchain, uses a no-shell process contract, and inherits the user's OS permissions; it is not a sandbox.
 
+## Supported adapters
+
+| Language | ZipLang call | Required local command | Upstream |
+|---|---|---|---|
+| Python | `calcutol:python(code)` | `python` / `python3` | [CPython](https://github.com/python/cpython/tree/main) |
+| Node.js | `calcutol:nodejs(code)` | `node` | [Node.js](https://github.com/nodejs/node/tree/main) |
+| Java | `calcutol:java(code)` | JDK 11+ `java` | [OpenJDK](https://github.com/openjdk/jdk/tree/master) |
+| C | `calcutol:c(code)` | `gcc` / `clang` | [GCC](https://github.com/gcc-mirror/gcc/tree/master) |
+| C++ | `calcutol:cpp(code)` | `g++` / `clang++` | [GCC](https://github.com/gcc-mirror/gcc/tree/master) |
+| Go | `calcutol:go(code)` | `go` | [Go](https://github.com/golang/go/tree/master) |
+
+All six adapters are marked `supported` in Doeakland 0.202 and require the matching local runtime/toolchain to be installed manually. See [the release contract](spec/RELEASE.md) and each adapter's implementation notes.
+
 ## Python adapter
 
 | Item | Source |
