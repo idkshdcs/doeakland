@@ -101,7 +101,11 @@ class Parser:
             name = self.take(kind="ident").value
             self.take(":"); typ = self.take(kind="ident").value
             if typ == "arr" and self.maybe("<"):
-                self.take(kind="ident"); self.take(">")
+                element_type = self.take(kind="ident").value
+                self.take(">")
+                if element_type not in ("num", "str", "bool", "arr", "obj"):
+                    raise DoeaklandSyntaxError(f"DOE007 {t.line}:{t.col}: unsupported array element type {element_type}")
+                typ = f"arr<{element_type}>"
             self.take("="); return ("let", name, typ, self.expr(), t.line)
         if self.maybe("rit"):
             self.take("("); cond = self.expr(); self.take(")")
@@ -222,6 +226,7 @@ class Interpreter:
         self.steps = 0
         self.depth = 0
         self.loaded: set[Path] = set()
+        self._env_types: dict[int, dict[str, str]] = {}
 
     def tick(self, line: int) -> None:
         self.steps += 1
@@ -244,10 +249,15 @@ class Interpreter:
             elif kind == "let":
                 _, name, typ, expr, line = s; value = self._eval(expr, env, file)
                 self._type(value, typ, line); env[name] = value
+                self._env_types.setdefault(id(env), {})[name] = typ
             elif kind == "set":
                 _, name, expr, line = s
                 if name not in env: raise DoeaklandRuntimeError(f"DOE102 {line}: unknown variable {name}")
-                value = self._eval(expr, env, file); env[name] = value
+                value = self._eval(expr, env, file)
+                declared_type = self._env_types.get(id(env), {}).get(name)
+                if declared_type is not None:
+                    self._type(value, declared_type, line)
+                env[name] = value
             elif kind == "if":
                 condition = self._eval(s[1], env, file)
                 if type(condition) is not bool:
@@ -259,12 +269,28 @@ class Interpreter:
                 if any(type(x) not in (int,float) for x in (start,end,inc)) or inc == 0:
                     raise DoeaklandRuntimeError(f"DOE103 {line}: range bounds and non-zero step must be numbers")
                 for value in self._bounded_range(start, end, inc, line):
-                    local = dict(env); local[name] = value; self._exec(block, local, file)
+                    local = dict(env)
+                    local_types = dict(self._env_types.get(id(env), {}))
+                    local_types.pop(name, None)  # The range binding shadows any outer declaration.
+                    self._env_types[id(local)] = local_types
+                    local[name] = value
+                    try:
+                        self._exec(block, local, file)
+                    finally:
+                        self._env_types.pop(id(local), None)
             elif kind == "each":
                 _, name, seq, block, line = s; value = self._eval(seq, env, file)
                 if not isinstance(value, list): raise DoeaklandRuntimeError(f"DOE104 {line}: valo expects an array")
                 for item in value:
-                    local = dict(env); local[name] = item; self._exec(block, local, file)
+                    local = dict(env)
+                    local_types = dict(self._env_types.get(id(env), {}))
+                    local_types.pop(name, None)  # The each binding shadows any outer declaration.
+                    self._env_types[id(local)] = local_types
+                    local[name] = item
+                    try:
+                        self._exec(block, local, file)
+                    finally:
+                        self._env_types.pop(id(local), None)
             elif kind == "fun":
                 self.functions[s[1]] = s
             elif kind == "return":
@@ -282,8 +308,14 @@ class Interpreter:
             elif kind == "try":
                 try: self._exec(s[1], env, file)
                 except (DoeaklandRuntimeError, DoeaklandSyntaxError) as exc:
-                    local = dict(env); local[s[2]] = {"code":"DOE100","message":str(exc)}
-                    self._exec(s[3], local, file)
+                    local = dict(env)
+                    self._env_types[id(local)] = dict(self._env_types.get(id(env), {}))
+                    local[s[2]] = {"code":"DOE100","message":str(exc)}
+                    self._env_types[id(local)][s[2]] = "obj"
+                    try:
+                        self._exec(s[3], local, file)
+                    finally:
+                        self._env_types.pop(id(local), None)
 
     def _bounded_range(self, start, end, step, line):
         count = 0; value = start
@@ -296,6 +328,18 @@ class Interpreter:
         valid = {"num": lambda x: type(x) in (int,float) and math.isfinite(x),
                  "str": lambda x: isinstance(x,str), "bool": lambda x: type(x) is bool,
                  "arr": lambda x: isinstance(x,list), "obj": lambda x: isinstance(x,dict)}
+        if typ.startswith("arr<") and typ.endswith(">"):
+            element_type = typ[4:-1]
+            if not isinstance(value, list):
+                raise DoeaklandRuntimeError(f"DOE109 {line}: value does not match {typ}")
+            for index, item in enumerate(value):
+                try:
+                    self._type(item, element_type, line)
+                except DoeaklandRuntimeError as exc:
+                    raise DoeaklandRuntimeError(
+                        f"DOE109 {line}: array element at index {index} does not match {element_type}"
+                    ) from exc
+            return
         if typ not in valid: raise DoeaklandRuntimeError(f"DOE108 {line}: unsupported type {typ}")
         if not valid[typ](value): raise DoeaklandRuntimeError(f"DOE109 {line}: value does not match {typ}")
 
@@ -357,13 +401,21 @@ class Interpreter:
             fn=self.functions[name]
             if len(args)!=len(fn[2]): raise DoeaklandRuntimeError(f"DOE117: {name} expects {len(fn[2])} arguments")
             local={}
-            for (pn,pt),v in zip(fn[2],args): self._type(v,pt,fn[-1]); local[pn]=v
+            local_types = {}
+            # Validate every argument before registering environment metadata. If
+            # validation fails, no id-keyed entry is left behind for a dead scope.
+            for (pn,pt),v in zip(fn[2],args):
+                self._type(v,pt,fn[-1]); local[pn]=v
+                local_types[pn] = pt
+            self._env_types[id(local)] = local_types
             self.depth+=1
             try:
                 try: self._exec(fn[4],local,file)
                 except _Return as ret: result=ret.value
                 else: result=None
-            finally: self.depth-=1
+            finally:
+                self.depth-=1
+                self._env_types.pop(id(local), None)
             self._type(result,fn[3],fn[-1]); return result
         return None
 

@@ -48,6 +48,54 @@ valo name-ru in names-ru {
 ''')
         self.assertEqual(output, [1, 2, 3, "Ari", "Bo"])
 
+    def test_assignment_preserves_declared_scalar_type(self):
+        with self.assertRaisesRegex(DoeaklandRuntimeError, "value does not match num"):
+            self.run_source('let count-ru: num = 1\ncount-ru = "two"')
+
+    def test_assignment_preserves_typed_array_element_type(self):
+        with self.assertRaisesRegex(DoeaklandRuntimeError, "index 0 does not match str"):
+            self.run_source('let names-ru: arr<str> = ["Ari"]\nnames-ru = [1]')
+
+    def test_assignment_accepts_matching_declared_type(self):
+        output = self.run_source('let count-ru: num = 1\ncount-ru = 2\nut(count-ru)')
+        self.assertEqual(output, [2])
+
+    def test_matching_typed_array_reassignment(self):
+        output = self.run_source('let names-ru: arr<str> = ["Ari"]\nnames-ru = ["Bo"]\nut(names-ru[0])')
+        self.assertEqual(output, ["Bo"])
+
+    def test_loop_binding_shadows_outer_type_metadata(self):
+        output = self.run_source('''
+let name-ru: num = 7
+let names-ru: arr<str> = ["Ari"]
+valo name-ru in names-ru {
+    name-ru = "Bo"
+    ut(name-ru)
+}
+''')
+        self.assertEqual(output, ["Bo"])
+
+    def test_invalid_function_argument_does_not_leak_scope_metadata(self):
+        runtime = Interpreter(root=Path.cwd(), output=lambda _: None)
+        with self.assertRaisesRegex(DoeaklandRuntimeError, "value does not match num"):
+            runtime.execute('''
+fun identity-ru(value-ru: num) -> num { ret value-ru }
+ut(identity-ru("wrong"))
+''')
+        self.assertEqual(runtime._env_types, {})
+
+    def test_typed_arrays_validate_each_element(self):
+        output = self.run_source('let values-ru: arr<num> = [1, 2, 3]\nut(values-ru[2])')
+        self.assertEqual(output, [3])
+
+    def test_typed_arrays_reject_mismatched_elements(self):
+        with self.assertRaisesRegex(DoeaklandRuntimeError, "index 1 does not match str"):
+            self.run_source('let names-ru: arr<str> = ["Ari", 42]')
+
+    def test_typed_arrays_reject_nested_array_mismatch(self):
+        with self.assertRaisesRegex(DoeaklandRuntimeError, "index 0 does not match arr"):
+            self.run_source('let rows-ru: arr<arr> = [1]')
+
     def test_function_and_return(self):
         output = self.run_source('''
 fun add-ru(a-ru: num, b-ru: num) -> num {
