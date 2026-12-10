@@ -1,6 +1,7 @@
 from __future__ import annotations
 import base64, hashlib, hmac, json, os, sqlite3, time, uuid
 from pathlib import Path
+from contextlib import contextmanager
 from typing import Literal
 from urllib.parse import urlparse
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -23,12 +24,20 @@ class VerifyRequest(BaseModel):
     product: Literal["doeakland","ziplang"]
     installation_id: str = Field(min_length=8,max_length=256)
 
+@contextmanager
 def _db():
     DB_PATH.parent.mkdir(parents=True,exist_ok=True)
     db=sqlite3.connect(DB_PATH,timeout=10)
-    db.execute("""CREATE TABLE IF NOT EXISTS licenses(jti TEXT PRIMARY KEY,product TEXT NOT NULL,installation_id TEXT NOT NULL,token_hash TEXT NOT NULL,issued_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,revoked INTEGER NOT NULL DEFAULT 0)""")
-    db.execute("CREATE INDEX IF NOT EXISTS idx_license_install ON licenses(product,installation_id)")
-    return db
+    try:
+        db.execute("""CREATE TABLE IF NOT EXISTS licenses(jti TEXT PRIMARY KEY,product TEXT NOT NULL,installation_id TEXT NOT NULL,token_hash TEXT NOT NULL,issued_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,revoked INTEGER NOT NULL DEFAULT 0)""")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_license_install ON licenses(product,installation_id)")
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
 
 def _private_key():
     encoded=os.environ.get("DOEAKLAND_ISSUER_PRIVATE_KEY","")
