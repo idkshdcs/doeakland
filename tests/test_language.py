@@ -1,3 +1,6 @@
+import os
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -6,6 +9,7 @@ from doeakland.language import (
     DoeaklandSyntaxError,
     Interpreter,
     Parser,
+    _batch_command,
 )
 
 
@@ -110,6 +114,23 @@ ut(or_result)
     def test_logical_right_operand_is_checked_when_evaluated(self):
         with self.assertRaisesRegex(DoeaklandRuntimeError, "requires bool operands"):
             self.run_source("let invalid-ru: bool = true && 1")
+
+    def test_batch_command_rejects_percent_expansion_paths(self):
+        with self.assertRaisesRegex(DoeaklandRuntimeError, "containing '%'"):
+            _batch_command(Path("C:/project/%TEMP%/script.cmd"))
+
+    @unittest.skipUnless(os.name == "nt", "cmd.exe integration test is Windows-only")
+    def test_batch_command_treats_filename_metacharacters_as_literal(self):
+        with tempfile.TemporaryDirectory(prefix="doeakland & path ") as temporary:
+            script = Path(temporary) / "safe & echo INJECTED.cmd"
+            script.write_text("@echo off\\necho SAFE_BATCH_EXECUTION\\n", encoding="utf-8")
+            result = subprocess.run(
+                _batch_command(script), cwd=temporary, capture_output=True,
+                text=True, timeout=10, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("SAFE_BATCH_EXECUTION", result.stdout)
+            self.assertNotIn("INJECTED", result.stdout)
 
     def test_return_outside_function_has_diagnostic(self):
         with self.assertRaisesRegex(DoeaklandRuntimeError, "outside a function"):
