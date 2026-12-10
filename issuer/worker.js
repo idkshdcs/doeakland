@@ -23,7 +23,7 @@ function base64ToBytes(value) {
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 function base64UrlEncode(bytes) {
-  return bytesToBase64(bytes).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return bytesToBase64(bytes).replace(/=/g, "").replaceAll("+", "-").replaceAll("/", "_");
 }
 function base64UrlDecode(value) {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -64,7 +64,8 @@ function clientIp(request) {
 function canonicalRepository(value, product) {
   try {
     const parsed = new URL(value);
-    const canonical = parsed.origin + parsed.pathname.replace(/\\/+$/, "");
+    const path = parsed.pathname.endsWith("/") ? parsed.pathname.slice(0, -1) : parsed.pathname;
+    const canonical = parsed.origin + path;
     return parsed.protocol === "https:" && !parsed.search && !parsed.hash &&
       !parsed.username && !parsed.password && canonical.toLowerCase() === PRODUCTS[product].toLowerCase();
   } catch {
