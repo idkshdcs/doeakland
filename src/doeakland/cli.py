@@ -11,6 +11,8 @@ import subprocess
 import sys
 from typing import Any
 
+from .language import DoeaklandRuntimeError, DoeaklandSyntaxError, Interpreter, Parser, run_file
+
 VERSION = "0.202"
 MANIFEST = "doeakland.library.json"
 MAX_FILE_BYTES = 16 * 1024 * 1024
@@ -248,6 +250,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="doeakland", description=f"Doeakland {VERSION} language and library tools")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("version")
+    language_run = sub.add_parser("run", help="Run a Doeakland .doe source file")
+    language_run.add_argument("source", type=Path)
+    language_check = sub.add_parser("check", help="Parse and validate a Doeakland .doe source file")
+    language_check.add_argument("source", type=Path)
     library = sub.add_parser("library", help="Create and verify content-addressed Doeakland libraries")
     library_sub = library.add_subparsers(dest="library_command", required=True)
     create = library_sub.add_parser("create")
@@ -273,6 +279,16 @@ def main() -> int:
         if args.command == "version":
             print(f"Doeakland {VERSION}")
             return 0
+        if args.command == "check":
+            source = args.source.resolve(strict=True)
+            if source.suffix.lower() != ".doe":
+                raise DoeaklandSyntaxError("Doeakland source files must use the .doe extension")
+            Parser(source.read_text(encoding="utf-8")).parse()
+            print(f"Syntax OK: {source}")
+            return 0
+        if args.command == "run":
+            run_file(args.source)
+            return 0
         if args.command == "library" and args.library_command == "create":
             create_library(args.source, args.destination, args.name, args.version)
             count = verify_library(args.destination)
@@ -287,7 +303,7 @@ def main() -> int:
                 raise DoeaklandError("Sandbox timeout must be between 1 and 60 seconds.")
             return sandbox_run(args.language, args.source, args.timeout)
         parser.error("Unknown command")
-    except (DoeaklandError, OSError, ValueError) as exc:
+    except (DoeaklandError, DoeaklandRuntimeError, DoeaklandSyntaxError, OSError, ValueError) as exc:
         print(f"[Doeakland Error] {exc}", file=sys.stderr)
         return 1
     return 0
