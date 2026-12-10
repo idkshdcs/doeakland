@@ -1,0 +1,356 @@
+from __future__ import annotations
+
+import json
+import math
+import re
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+VERSION = "0.202"
+MAX_STEPS = 100_000
+MAX_DEPTH = 64
+TOKEN = re.compile(
+    r'(?P<space>\s+)|(?P<comment>\#[^\n]*)|'
+    r'(?P<string>"(?:\\.|[^"\\])*")|(?P<number>\d+(?:\.\d+)?)|'
+    r'(?P<ident>[A-Za-z_][A-Za-z0-9_]*(?:-ru)?)|'
+    r'(?P<op>->|==|!=|<=|>=|&&|\|\||[+\-*/%<>=!.,:;(){}\[\]])'
+)
+
+class DoeaklandSyntaxError(Exception):
+    pass
+
+class DoeaklandRuntimeError(Exception):
+    pass
+
+@dataclass(frozen=True)
+class Tok:
+    kind: str
+    value: str
+    line: int
+    col: int
+
+def lex(text: str) -> list[Tok]:
+    out: list[Tok] = []
+    pos = 0
+    line = col = 1
+    while pos < len(text):
+        m = TOKEN.match(text, pos)
+        if not m:
+            raise DoeaklandSyntaxError(f"DOE001 {line}:{col}: unexpected character {text[pos]!r}")
+        raw = m.group(0)
+        kind = m.lastgroup or ""
+        if kind not in ("space", "comment"):
+            out.append(Tok(kind, raw, line, col))
+        n = raw.count("\n")
+        if n:
+            line += n
+            col = len(raw) - raw.rfind("\n")
+        else:
+            col += len(raw)
+        pos = m.end()
+    out.append(Tok("eof", "", line, col))
+    return out
+
+class Parser:
+    def __init__(self, text: str):
+        self.ts = lex(text)
+        self.i = 0
+
+    @property
+    def t(self) -> Tok:
+        return self.ts[self.i]
+
+    def take(self, value: str | None = None, kind: str | None = None) -> Tok:
+        t = self.t
+        if value is not None and t.value != value:
+            raise DoeaklandSyntaxError(f"DOE002 {t.line}:{t.col}: expected {value!r}, got {t.value!r}")
+        if kind is not None and t.kind != kind:
+            raise DoeaklandSyntaxError(f"DOE003 {t.line}:{t.col}: expected {kind}, got {t.value!r}")
+        self.i += 1
+        return t
+
+    def maybe(self, value: str) -> bool:
+        if self.t.value == value:
+            self.i += 1
+            return True
+        return False
+
+    def block(self) -> list[tuple]:
+        self.take("{")
+        body = []
+        while self.t.value != "}":
+            if self.t.kind == "eof":
+                raise DoeaklandSyntaxError(f"DOE004 {self.t.line}:{self.t.col}: unclosed block")
+            if self.maybe(";"):
+                continue
+            body.append(self.stmt())
+            self.maybe(";")
+        self.take("}")
+        return body
+
+    def stmt(self) -> tuple:
+        t = self.t
+        if self.maybe("ut"):
+            self.take("("); e = self.expr(); self.take(")")
+            return ("print", e, t.line)
+        if self.maybe("let"):
+            name = self.take(kind="ident").value
+            self.take(":"); typ = self.take(kind="ident").value
+            self.take("="); return ("let", name, typ, self.expr(), t.line)
+        if self.maybe("rit"):
+            self.take("("); cond = self.expr(); self.take(")")
+            yes = self.block(); no = self.block() if self.maybe("re") else []
+            return ("if", cond, yes, no, t.line)
+        if self.maybe("riot"):
+            name = self.take(kind="ident").value; self.take(":")
+            start = self.expr(prec=4); self.take("->"); end = self.expr(prec=4)
+            step = self.expr(prec=4) if self.maybe("step") else ("lit", 1)
+            return ("range", name, start, end, step, self.block(), t.line)
+        if self.maybe("valo"):
+            name = self.take(kind="ident").value; self.take("in")
+            return ("each", name, self.expr(), self.block(), t.line)
+        if self.maybe("fun"):
+            name = self.take(kind="ident").value; self.take("(")
+            params = []
+            if self.t.value != ")":
+                while True:
+                    pn = self.take(kind="ident").value; self.take(":")
+                    pt = self.take(kind="ident").value; params.append((pn, pt))
+                    if not self.maybe(","): break
+            self.take(")"); self.take("->"); ret = self.take(kind="ident").value
+            return ("fun", name, params, ret, self.block(), t.line)
+        if self.maybe("ret"):
+            return ("return", self.expr(), t.line)
+        if self.maybe("imp"):
+            path = self.take(kind="string").value
+            return ("import", json.loads(path), t.line)
+        if self.maybe("run"):
+            runtime = self.take(kind="ident").value
+            path = self.take(kind="string").value
+            return ("run", runtime, json.loads(path), t.line)
+        if self.maybe("try"):
+            body = self.block(); self.take("err")
+            name = self.take(kind="ident").value
+            return ("try", body, name, self.block(), t.line)
+        if t.kind == "ident" and self.ts[self.i + 1].value == "=":
+            name = self.take(kind="ident").value; self.take("=")
+            return ("set", name, self.expr(), t.line)
+        raise DoeaklandSyntaxError(f"DOE005 {t.line}:{t.col}: unknown statement starting with {t.value!r}")
+
+    PRECEDENCE = {"||":1, "&&":2, "==":3, "!=":3, "<":4, "<=":4, ">":4, ">=":4,
+                  "+":5, "-":5, "*":6, "/":6, "%":6}
+
+    def expr(self, prec: int = 0) -> tuple:
+        t = self.t
+        if self.maybe("!"): left = ("unary", "!", self.expr(7))
+        elif self.maybe("-"): left = ("unary", "-", self.expr(7))
+        elif self.maybe("("):
+            left = self.expr(); self.take(")")
+        elif self.maybe("["):
+            vals = []
+            if self.t.value != "]":
+                while True:
+                    vals.append(self.expr())
+                    if not self.maybe(","): break
+            self.take("]"); left = ("array", vals)
+        elif t.kind == "number":
+            self.take(); left = ("lit", float(t.value) if "." in t.value else int(t.value))
+        elif t.kind == "string":
+            self.take(); left = ("lit", json.loads(t.value))
+        elif t.value in ("true", "false"):
+            self.take(); left = ("lit", t.value == "true")
+        elif t.kind == "ident":
+            self.take(); left = ("var", t.value)
+        else:
+            raise DoeaklandSyntaxError(f"DOE006 {t.line}:{t.col}: expected expression, got {t.value!r}")
+        while True:
+            if self.t.value == "(":
+                self.take(); args = []
+                if self.t.value != ")":
+                    while True:
+                        args.append(self.expr())
+                        if not self.maybe(","): break
+                self.take(")"); left = ("call", left, args); continue
+            if self.maybe("["):
+                idx = self.expr(); self.take("]"); left = ("index", left, idx); continue
+            if self.maybe("."):
+                key = self.take(kind="ident").value; left = ("member", left, key); continue
+            op = self.t.value
+            p = self.PRECEDENCE.get(op, -1)
+            if p < prec: break
+            self.take(); right = self.expr(p + 1); left = ("binary", op, left, right)
+        return left
+
+    def parse(self) -> list[tuple]:
+        body = []
+        while self.t.kind != "eof":
+            if self.maybe(";"): continue
+            body.append(self.stmt())
+            self.maybe(";")
+        return body
+
+class _Return(Exception):
+    def __init__(self, value: Any): self.value = value
+
+class Interpreter:
+    def __init__(self, root: Path | None = None, output=None):
+        self.root = (root or Path.cwd()).resolve()
+        self.output = output or print
+        self.globals: dict[str, Any] = {}
+        self.functions: dict[str, tuple] = {}
+        self.steps = 0
+        self.depth = 0
+        self.loaded: set[Path] = set()
+
+    def tick(self, line: int) -> None:
+        self.steps += 1
+        if self.steps > MAX_STEPS:
+            raise DoeaklandRuntimeError(f"DOE101 {line}: execution step limit exceeded")
+
+    def execute(self, source: str, filename: Path | None = None) -> None:
+        file = (filename or (self.root / "main.doe")).resolve()
+        self.root = self.root.resolve()
+        self._exec(Parser(source).parse(), self.globals, file)
+
+    def _exec(self, body: list[tuple], env: dict[str, Any], file: Path) -> None:
+        for s in body:
+            self.tick(s[-1] if isinstance(s[-1], int) else 1)
+            kind = s[0]
+            if kind == "print": self.output(self._eval(s[1], env, file))
+            elif kind == "let":
+                _, name, typ, expr, line = s; value = self._eval(expr, env, file)
+                self._type(value, typ, line); env[name] = value
+            elif kind == "set":
+                _, name, expr, line = s
+                if name not in env: raise DoeaklandRuntimeError(f"DOE102 {line}: unknown variable {name}")
+                value = self._eval(expr, env, file); env[name] = value
+            elif kind == "if":
+                self._exec(s[2] if self._eval(s[1], env, file) is True else s[3], env, file)
+            elif kind == "range":
+                _, name, a, b, step, block, line = s
+                start, end, inc = (self._eval(x, env, file) for x in (a,b,step))
+                if any(type(x) not in (int,float) for x in (start,end,inc)) or inc == 0:
+                    raise DoeaklandRuntimeError(f"DOE103 {line}: range bounds and non-zero step must be numbers")
+                stop = end + (1 if inc > 0 else -1)
+                for value in self._bounded_range(start, stop, inc, line):
+                    local = dict(env); local[name] = value; self._exec(block, local, file)
+            elif kind == "each":
+                _, name, seq, block, line = s; value = self._eval(seq, env, file)
+                if not isinstance(value, list): raise DoeaklandRuntimeError(f"DOE104 {line}: valo expects an array")
+                for item in value:
+                    local = dict(env); local[name] = item; self._exec(block, local, file)
+            elif kind == "fun":
+                self.functions[s[1]] = s
+            elif kind == "return":
+                raise _Return(self._eval(s[1], env, file))
+            elif kind == "import":
+                target = (file.parent / s[1]).resolve()
+                if target != self.root and self.root not in target.parents:
+                    raise DoeaklandRuntimeError(f"DOE105 {s[2]}: import escapes project root")
+                if target.suffix != ".doe" or not target.is_file():
+                    raise DoeaklandRuntimeError(f"DOE106 {s[2]}: import must name an existing .doe file")
+                if target not in self.loaded:
+                    self.loaded.add(target); self._exec(Parser(target.read_text(encoding="utf-8")).parse(), env, target)
+            elif kind == "run":
+                self._run(s[1], s[2], file, s[3])
+            elif kind == "try":
+                try: self._exec(s[1], env, file)
+                except (DoeaklandRuntimeError, DoeaklandSyntaxError) as exc:
+                    local = dict(env); local[s[2]] = {"code":"DOE100","message":str(exc)}
+                    self._exec(s[3], local, file)
+
+    def _bounded_range(self, start, stop, step, line):
+        count = 0; value = start
+        while (value < stop if step > 0 else value > stop):
+            if count >= MAX_STEPS: raise DoeaklandRuntimeError(f"DOE107 {line}: riot iteration limit exceeded")
+            yield value; value += step; count += 1
+
+    def _type(self, value, typ, line):
+        valid = {"num": lambda x: type(x) in (int,float) and math.isfinite(x),
+                 "str": lambda x: isinstance(x,str), "bool": lambda x: type(x) is bool,
+                 "arr": lambda x: isinstance(x,list), "obj": lambda x: isinstance(x,dict)}
+        if typ not in valid: raise DoeaklandRuntimeError(f"DOE108 {line}: unsupported type {typ}")
+        if not valid[typ](value): raise DoeaklandRuntimeError(f"DOE109 {line}: value does not match {typ}")
+
+    def _eval(self, e: tuple, env: dict[str, Any], file: Path):
+        k = e[0]
+        if k == "lit": return e[1]
+        if k == "var":
+            if e[1] not in env: raise DoeaklandRuntimeError(f"DOE110: unknown variable {e[1]}")
+            return env[e[1]]
+        if k == "array": return [self._eval(x,env,file) for x in e[1]]
+        if k == "unary":
+            v = self._eval(e[2],env,file)
+            return not v if e[1] == "!" and type(v) is bool else -v if e[1] == "-" and type(v) in (int,float) else self._bad("invalid unary operand")
+        if k == "binary":
+            a,b = self._eval(e[2],env,file),self._eval(e[3],env,file); op=e[1]
+            try:
+                if op=="+": return a+b
+                if op=="-": return a-b
+                if op=="*": return a*b
+                if op=="/": return a/b
+                if op=="%": return a%b
+                if op=="==": return a==b
+                if op=="!=": return a!=b
+                if op=="<": return a<b
+                if op=="<=": return a<=b
+                if op==">": return a>b
+                if op==">=": return a>=b
+                if op=="&&": return a is True and b is True
+                if op=="||": return a is True or b is True
+            except (TypeError,ValueError,ZeroDivisionError) as exc:
+                raise DoeaklandRuntimeError(f"DOE111: invalid operation {op}: {exc}") from exc
+        if k == "index":
+            obj=self._eval(e[1],env,file); idx=self._eval(e[2],env,file)
+            try: return obj[idx]
+            except (IndexError,KeyError,TypeError) as exc: raise DoeaklandRuntimeError(f"DOE112: invalid index: {exc}") from exc
+        if k == "member":
+            obj=self._eval(e[1],env,file)
+            if isinstance(obj,dict) and e[2] in obj: return obj[e[2]]
+            if isinstance(obj,dict) and e[2] in ("code","message"): return obj[e[2]]
+            raise DoeaklandRuntimeError(f"DOE113: missing object member {e[2]}")
+        if k == "call":
+            callee=e[1]; args=[self._eval(x,env,file) for x in e[2]]
+            if callee[0] != "var": raise DoeaklandRuntimeError("DOE114: only named functions can be called")
+            name=callee[1]
+            if name not in self.functions: raise DoeaklandRuntimeError(f"DOE115: unknown function {name}")
+            if self.depth >= MAX_DEPTH: raise DoeaklandRuntimeError("DOE116: function call depth exceeded")
+            fn=self.functions[name]
+            if len(args)!=len(fn[2]): raise DoeaklandRuntimeError(f"DOE117: {name} expects {len(fn[2])} arguments")
+            local={}
+            for (pn,pt),v in zip(fn[2],args): self._type(v,pt,fn[-1]); local[pn]=v
+            self.depth+=1
+            try:
+                try: self._exec(fn[4],local,file)
+                except _Return as ret: result=ret.value
+                else: result=None
+            finally: self.depth-=1
+            self._type(result,fn[3],fn[-1]); return result
+        return None
+
+    def _run(self, runtime: str, path: str, file: Path, line: int) -> None:
+        target=(file.parent/path).resolve()
+        if self.root not in target.parents or not target.is_file():
+            raise DoeaklandRuntimeError(f"DOE118 {line}: runtime script must be an existing file inside the project root")
+        suffix=target.suffix.lower()
+        if runtime=="python" and suffix==".py": cmd=["python" if __import__("os").name=="nt" else "python3",str(target)]
+        elif runtime=="batch" and suffix in (".bat",".cmd") and __import__("os").name=="nt": cmd=["cmd.exe","/d","/c",str(target)]
+        elif runtime=="powershell" and suffix==".ps1":
+            import shutil
+            host=shutil.which("pwsh") or shutil.which("powershell")
+            if not host: raise DoeaklandRuntimeError("DOE119: PowerShell host is not installed")
+            cmd=[host,"-NoProfile","-File",str(target)]
+        else: raise DoeaklandRuntimeError(f"DOE120 {line}: runtime and file extension/platform do not match")
+        try: result=subprocess.run(cmd,cwd=self.root,timeout=30,check=False)
+        except subprocess.TimeoutExpired as exc: raise DoeaklandRuntimeError(f"DOE121 {line}: direct runtime exceeded 30 seconds") from exc
+        if result.returncode: raise DoeaklandRuntimeError(f"DOE122 {line}: external runtime exited with {result.returncode}")
+
+    @staticmethod
+    def _bad(message): raise DoeaklandRuntimeError(message)
+
+def run_file(path: Path) -> None:
+    path=path.resolve(strict=True)
+    if path.suffix.lower() != ".doe": raise DoeaklandSyntaxError("Doeakland source files must use the .doe extension")
+    Interpreter(root=path.parent).execute(path.read_text(encoding="utf-8"), filename=path)
