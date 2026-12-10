@@ -51,5 +51,6 @@ ZipLang scope requires the exact ZipLang repository URL. A key lasts 30 days. Is
 
 - This API currently uses SQLite and is intended for a single instance.
 - There is no self-service customer checkout/account system.
-- Active process heartbeat enforcement at a 10-second interval is not implemented yet.
-- The service must be deployed and monitored; the repository itself is not an issuer.
+- Both clients perform an online entitlement heartbeat every 10 seconds while protected processes remain active.
+- IP recovery is an admin-only reset: it revokes the previous product/install key and binds a replacement to the current observed IP.
+- The service must still be deployed and monitored; the repository itself is not an issuer.
