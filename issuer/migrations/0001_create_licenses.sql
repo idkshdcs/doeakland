@@ -10,6 +10,3 @@ CREATE TABLE IF NOT EXISTS licenses (
 
 CREATE INDEX IF NOT EXISTS idx_licenses_product_installation
   ON licenses(product, installation_id);
-
-CREATE INDEX IF NOT EXISTS idx_licenses_expiry
-  ON licenses(expires_at);
