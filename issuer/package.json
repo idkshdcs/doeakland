@@ -1,1 +1,7 @@
-{\n  "private": true,\n  "type": "module",\n  "scripts": {\n    "test": "node --test worker.test.mjs"\n  }\n}\n
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test worker.test.mjs"
+  }
+}
