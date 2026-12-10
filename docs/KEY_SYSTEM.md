@@ -62,7 +62,7 @@ At initial issuance and successful reset, show the plaintext token once in the C
 
 ## summer.cmd launcher
 
-The primary ZipLang repository is intended to publish summer.cmd as a double-clickable Windows entry point. A .cmd file naturally opens a CMD console; the launcher should keep its own console open for status and errors.
+The primary ZipLang repository includes summer.cmd as a double-clickable Windows entry point. It opens a separate persistent CMD window and detects whether the ZipLang CLI is on PATH. This first shell-launcher version does not validate keys; auth status and cryptographic checks must be connected after the trusted issuer and CLI auth commands exist.
 
 The launcher must:
 1. Resolve its own directory safely (spaces and non-ASCII paths included).
