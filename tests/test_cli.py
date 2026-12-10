@@ -14,7 +14,7 @@ class LibraryTests(unittest.TestCase):
             root = Path(temporary)
             source = root / "src"
             source.mkdir()
-            (source / "main.py").write_text("print('hello')\n", encoding="utf-8")
+            (source / "main.py").write_text("print('hello')\n", encoding="utf-8", newline="\n")
             output = root / "example.dlib"
             create_library(source, output, "example", "1.2.3")
             self.assertEqual(verify_library(output), 1)
@@ -26,7 +26,7 @@ class LibraryTests(unittest.TestCase):
             root = Path(temporary)
             source = root / "src"
             source.mkdir()
-            (source / "main.py").write_text("print('hello')\n", encoding="utf-8")
+            (source / "main.py").write_text("print('hello')\n", encoding="utf-8", newline="\n")
             output = root / "example.dlib"
             create_library(source, output, "example", "1.2.3")
             (output / "files" / "main.py").write_text("tampered", encoding="utf-8")
@@ -38,7 +38,7 @@ class LibraryTests(unittest.TestCase):
             root = Path(temporary)
             source = root / "src"
             source.mkdir()
-            (source / "main.py").write_text("print('hello')\n", encoding="utf-8")
+            (source / "main.py").write_text("print('hello')\n", encoding="utf-8", newline="\n")
             output = root / "example.dlib"
             create_library(source, output, "example", "1.2.3")
             (output / "files" / "extra.txt").write_text("extra", encoding="utf-8")
