@@ -3,52 +3,170 @@
   "$id": "https://github.com/idkshdcs/doeakland/blob/main/spec/adapter.schema.json",
   "title": "Doeakland language adapter",
   "type": "object",
-  "required": ["id", "displayName", "status", "upstream", "runtime", "ziplang", "execution"],
+  "required": [
+    "id",
+    "displayName",
+    "status",
+    "upstream",
+    "runtime",
+    "ziplang",
+    "execution"
+  ],
   "properties": {
-    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
-    "displayName": { "type": "string", "minLength": 1 },
-    "status": { "enum": ["experimental", "supported", "deprecated"] },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "experimental",
+        "supported",
+        "deprecated"
+      ]
+    },
     "upstream": {
       "type": "object",
-      "required": ["repository", "branch", "branchUrl"],
+      "required": [
+        "repository",
+        "branch",
+        "branchUrl"
+      ],
       "properties": {
-        "repository": { "type": "string", "format": "uri" },
-        "branch": { "type": "string", "minLength": 1 },
-        "branchUrl": { "type": "string", "format": "uri" }
+        "repository": {
+          "type": "string",
+          "format": "uri"
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "branchUrl": {
+          "type": "string",
+          "format": "uri"
+        }
       },
       "additionalProperties": false
     },
     "runtime": {
       "type": "object",
-      "required": ["executables", "arguments", "automaticInstall"],
+      "required": [
+        "executables",
+        "arguments",
+        "automaticInstall",
+        "sourceTransport"
+      ],
       "properties": {
-        "executables": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
-        "arguments": { "type": "array", "items": { "type": "string" } },
-        "automaticInstall": { "type": "boolean" }
+        "executables": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "automaticInstall": {
+          "type": "boolean"
+        },
+        "sourceTransport": {
+          "enum": [
+            "argument",
+            "temporary-file"
+          ]
+        }
       }
     },
     "ziplang": {
       "type": "object",
-      "required": ["syntax", "minimumVersion", "adapterStatus"],
+      "required": [
+        "syntax",
+        "minimumVersion",
+        "adapterStatus"
+      ],
       "properties": {
-        "syntax": { "type": "string" },
-        "minimumVersion": { "type": "string" },
-        "adapterStatus": { "enum": ["experimental", "supported", "deprecated"] }
+        "syntax": {
+          "type": "string"
+        },
+        "minimumVersion": {
+          "type": "string"
+        },
+        "adapterStatus": {
+          "enum": [
+            "experimental",
+            "supported",
+            "deprecated"
+          ]
+        }
       }
     },
     "execution": {
       "type": "object",
-      "required": ["mode", "shell", "timeoutSeconds", "supportsCancellation", "inheritsUserPermissions"],
+      "required": [
+        "mode",
+        "shell",
+        "timeoutSeconds",
+        "supportsCancellation",
+        "inheritsUserPermissions",
+        "maxSourceBytes",
+        "maxOutputBytesPerStream",
+        "outputEncoding",
+        "workingDirectory"
+      ],
       "properties": {
-        "mode": { "const": "local-child-process" },
-        "shell": { "const": false },
-        "timeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 300 },
-        "captures": { "type": "array", "items": { "enum": ["stdout", "stderr"] } },
-        "supportsCancellation": { "type": "boolean" },
-        "inheritsUserPermissions": { "type": "boolean" }
+        "mode": {
+          "const": "local-child-process"
+        },
+        "shell": {
+          "const": false
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "captures": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "stdout",
+              "stderr"
+            ]
+          }
+        },
+        "supportsCancellation": {
+          "type": "boolean"
+        },
+        "inheritsUserPermissions": {
+          "type": "boolean"
+        },
+        "maxSourceBytes": {
+          "const": 65536
+        },
+        "maxOutputBytesPerStream": {
+          "const": 1048576
+        },
+        "outputEncoding": {
+          "const": "utf-8"
+        },
+        "workingDirectory": {
+          "const": "project"
+        }
       }
     },
-    "documentation": { "type": "string", "format": "uri" }
+    "documentation": {
+      "type": "string",
+      "format": "uri"
+    }
   },
   "additionalProperties": false
 }
