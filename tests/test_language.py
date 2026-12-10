@@ -1,0 +1,93 @@
+import unittest
+from pathlib import Path
+
+from doeakland.language import (
+    DoeaklandRuntimeError,
+    DoeaklandSyntaxError,
+    Interpreter,
+    Parser,
+)
+
+
+class DoeaklandLanguageTests(unittest.TestCase):
+    def run_source(self, source):
+        output = []
+        runtime = Interpreter(root=Path.cwd(), output=output.append)
+        runtime.execute(source)
+        return output
+
+    def test_variables_and_output(self):
+        output = self.run_source('''
+let score-ru: num = 40
+score-ru = score-ru + 2
+ut("score")
+ut(score-ru)
+''')
+        self.assertEqual(output, ["score", 42])
+
+    def test_condition_and_else(self):
+        output = self.run_source('''
+let ok-ru: bool = true
+rit (ok-ru) {
+    ut("yes")
+} re {
+    ut("no")
+}
+''')
+        self.assertEqual(output, ["yes"])
+
+    def test_inclusive_range_and_array_iteration(self):
+        output = self.run_source('''
+riot i-ru: 1 -> 3 {
+    ut(i-ru)
+}
+let names-ru: arr<str> = ["Ari", "Bo"]
+valo name-ru in names-ru {
+    ut(name-ru)
+}
+''')
+        self.assertEqual(output, [1, 2, 3, "Ari", "Bo"])
+
+    def test_function_and_return(self):
+        output = self.run_source('''
+fun add-ru(a-ru: num, b-ru: num) -> num {
+    ret a-ru + b-ru
+}
+let total-ru: num = add-ru(2, 5)
+ut(total-ru)
+''')
+        self.assertEqual(output, [7])
+
+    def test_object_and_array_access(self):
+        output = self.run_source('''
+let profile-ru: obj = {
+    name: "Alex",
+    age: 18
+}
+let nums-ru: arr<num> = [4, 9]
+ut(profile-ru.name)
+ut(nums-ru[1])
+''')
+        self.assertEqual(output, ["Alex", 9])
+
+    def test_try_err_catches_language_error(self):
+        output = self.run_source('''
+try {
+    let value-ru: num = 1 / 0
+} err problem-ru {
+    ut(problem-ru.code)
+}
+''')
+        self.assertEqual(output, ["DOE100"])
+
+    def test_zero_range_step_is_rejected(self):
+        with self.assertRaises(DoeaklandRuntimeError):
+            self.run_source('riot i-ru: 1 -> 3 step 0 { ut(i-ru) }')
+
+    def test_unknown_statement_is_rejected(self):
+        with self.assertRaises(DoeaklandSyntaxError):
+            Parser("print('not Doeakland')").parse()
+
+
+if __name__ == "__main__":
+    unittest.main()
