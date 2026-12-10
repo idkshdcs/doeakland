@@ -29,8 +29,12 @@ def load_json(path):
 registry = load_json(ROOT / "registry/languages.json")
 snippets = load_json(ROOT / "snippets/index.json")
 schema = load_json(ROOT / "spec/adapter.schema.json")
+registry_schema = load_json(ROOT / "spec/registry.schema.json")
 
-require(registry.get("schemaVersion") == 1, "unsupported registry schemaVersion")
+require(registry.get("schemaVersion") == 2, "unsupported registry schemaVersion")
+require(registry.get("version") == "0.202", "Doeakland release version must be 0.202")
+require(registry_schema.get("properties", {}).get("version", {}).get("const") == "0.202",
+        "registry schema must pin the current release version")
 require(registry.get("registry") == "Doeakland", "registry identity must be Doeakland")
 require(snippets.get("schemaVersion") == 1, "unsupported snippets schemaVersion")
 require(schema.get("$schema", "").endswith("2020-12/schema"), "adapter schema must use JSON Schema 2020-12")
@@ -44,8 +48,8 @@ for language in registry.get("languages", []):
     languages[language_id] = language
 
     require(bool(language.get("displayName")), f"{language_id}: displayName is required")
-    require(language.get("status") in {"experimental", "supported", "deprecated"},
-            f"{language_id}: invalid status")
+    require(language.get("status") == "supported",
+            f"{language_id}: release 0.202 adapters must be supported")
 
     upstream = language["upstream"]
     repository = upstream["repository"]
@@ -81,8 +85,10 @@ for language in registry.get("languages", []):
             f"{language_id}: ZipLang syntax is required")
     require(isinstance(ziplang.get("minimumVersion"), str) and ziplang["minimumVersion"],
             f"{language_id}: minimumVersion is required")
-    require(ziplang.get("adapterStatus") in {"experimental", "supported", "deprecated"},
-            f"{language_id}: invalid adapterStatus")
+    require(ziplang.get("adapterStatus") == "supported",
+            f"{language_id}: release 0.202 ZipLang adapter must be supported")
+    require(ziplang.get("minimumVersion") == "0.3.0",
+            f"{language_id}: minimum ZipLang runtime must be 0.3.0")
 
     execution = language["execution"]
     require(execution.get("mode") == "local-child-process",
@@ -101,7 +107,9 @@ for language in registry.get("languages", []):
     github_url(language.get("documentation", ""))
 
 
-require(bool(languages), "registry must contain at least one language")
+expected_languages = {"python", "nodejs", "java", "c", "cpp", "go"}
+require(set(languages) == expected_languages,
+        f"release 0.202 must publish exactly these six adapters: {sorted(expected_languages)}")
 
 snippet_ids = set()
 for snippet in snippets.get("snippets", []):
