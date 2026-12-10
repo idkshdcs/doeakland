@@ -270,7 +270,9 @@ class Interpreter:
                     raise DoeaklandRuntimeError(f"DOE103 {line}: range bounds and non-zero step must be numbers")
                 for value in self._bounded_range(start, end, inc, line):
                     local = dict(env)
-                    self._env_types[id(local)] = dict(self._env_types.get(id(env), {}))
+                    local_types = dict(self._env_types.get(id(env), {}))
+                    local_types.pop(name, None)  # The range binding shadows any outer declaration.
+                    self._env_types[id(local)] = local_types
                     local[name] = value
                     try:
                         self._exec(block, local, file)
@@ -281,7 +283,9 @@ class Interpreter:
                 if not isinstance(value, list): raise DoeaklandRuntimeError(f"DOE104 {line}: valo expects an array")
                 for item in value:
                     local = dict(env)
-                    self._env_types[id(local)] = dict(self._env_types.get(id(env), {}))
+                    local_types = dict(self._env_types.get(id(env), {}))
+                    local_types.pop(name, None)  # The each binding shadows any outer declaration.
+                    self._env_types[id(local)] = local_types
                     local[name] = item
                     try:
                         self._exec(block, local, file)
@@ -397,10 +401,13 @@ class Interpreter:
             fn=self.functions[name]
             if len(args)!=len(fn[2]): raise DoeaklandRuntimeError(f"DOE117: {name} expects {len(fn[2])} arguments")
             local={}
-            self._env_types[id(local)] = {}
+            local_types = {}
+            # Validate every argument before registering environment metadata. If
+            # validation fails, no id-keyed entry is left behind for a dead scope.
             for (pn,pt),v in zip(fn[2],args):
                 self._type(v,pt,fn[-1]); local[pn]=v
-                self._env_types[id(local)][pn] = pt
+                local_types[pn] = pt
+            self._env_types[id(local)] = local_types
             self.depth+=1
             try:
                 try: self._exec(fn[4],local,file)
