@@ -7,6 +7,7 @@ import platform
 import subprocess
 import sys
 import time
+import threading
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -139,8 +140,24 @@ def verify_online(token: str) -> dict[str, Any]:
     return claims
 
 
+def _start_watchdog(token: str) -> None:
+    stop = threading.Event()
+
+    def monitor() -> None:
+        while not stop.wait(10):
+            try:
+                verify_online(token)
+            except Exception as exc:
+                print(f"[Doeakland License] Entitlement check failed; stopping protected process: {exc}", file=sys.stderr, flush=True)
+                os._exit(78)
+
+    threading.Thread(target=monitor, name="doeakland-entitlement-watchdog", daemon=True).start()
+
+
 def require_entitlement() -> dict[str, Any]:
     token = load_token()
     if not token:
         raise EntitlementError("No Doeakland monthly key is installed. Run 'doeakland key install' first.")
-    return verify_online(token)
+    claims = verify_online(token)
+    _start_watchdog(token)
+    return claims
