@@ -29,7 +29,8 @@
           "-c",
           "{code}"
         ],
-        "automaticInstall": false
+        "automaticInstall": false,
+        "sourceTransport": "argument"
       },
       "ziplang": {
         "syntax": "calcutol:python(code)",
@@ -45,7 +46,11 @@
           "stderr"
         ],
         "supportsCancellation": true,
-        "inheritsUserPermissions": true
+        "inheritsUserPermissions": true,
+        "maxSourceBytes": 65536,
+        "maxOutputBytesPerStream": 1048576,
+        "outputEncoding": "utf-8",
+        "workingDirectory": "project"
       },
       "documentation": "https://github.com/idkshdcs/doeakland/blob/main/adapters/python/README.md"
     },
@@ -74,7 +79,8 @@
           "-e",
           "{code}"
         ],
-        "automaticInstall": false
+        "automaticInstall": false,
+        "sourceTransport": "argument"
       },
       "ziplang": {
         "syntax": "calcutol:nodejs(code)",
@@ -90,7 +96,11 @@
           "stderr"
         ],
         "supportsCancellation": true,
-        "inheritsUserPermissions": true
+        "inheritsUserPermissions": true,
+        "maxSourceBytes": 65536,
+        "maxOutputBytesPerStream": 1048576,
+        "outputEncoding": "utf-8",
+        "workingDirectory": "project"
       },
       "documentation": "https://github.com/idkshdcs/doeakland/blob/main/adapters/nodejs/README.md"
     },
@@ -118,7 +128,8 @@
         "arguments": [
           "{source}"
         ],
-        "automaticInstall": false
+        "automaticInstall": false,
+        "sourceTransport": "temporary-file"
       },
       "ziplang": {
         "syntax": "calcutol:java(code)",
@@ -134,7 +145,11 @@
           "stderr"
         ],
         "supportsCancellation": true,
-        "inheritsUserPermissions": true
+        "inheritsUserPermissions": true,
+        "maxSourceBytes": 65536,
+        "maxOutputBytesPerStream": 1048576,
+        "outputEncoding": "utf-8",
+        "workingDirectory": "project"
       },
       "documentation": "https://github.com/idkshdcs/doeakland/blob/main/adapters/java/README.md"
     },
@@ -167,7 +182,8 @@
           "-o",
           "{output}"
         ],
-        "automaticInstall": false
+        "automaticInstall": false,
+        "sourceTransport": "temporary-file"
       },
       "ziplang": {
         "syntax": "calcutol:c(code)",
@@ -183,7 +199,11 @@
           "stderr"
         ],
         "supportsCancellation": true,
-        "inheritsUserPermissions": true
+        "inheritsUserPermissions": true,
+        "maxSourceBytes": 65536,
+        "maxOutputBytesPerStream": 1048576,
+        "outputEncoding": "utf-8",
+        "workingDirectory": "project"
       },
       "documentation": "https://github.com/idkshdcs/doeakland/blob/main/adapters/c/README.md"
     },
@@ -217,7 +237,8 @@
           "-o",
           "{output}"
         ],
-        "automaticInstall": false
+        "automaticInstall": false,
+        "sourceTransport": "temporary-file"
       },
       "ziplang": {
         "syntax": "calcutol:cpp(code)",
@@ -233,7 +254,11 @@
           "stderr"
         ],
         "supportsCancellation": true,
-        "inheritsUserPermissions": true
+        "inheritsUserPermissions": true,
+        "maxSourceBytes": 65536,
+        "maxOutputBytesPerStream": 1048576,
+        "outputEncoding": "utf-8",
+        "workingDirectory": "project"
       },
       "documentation": "https://github.com/idkshdcs/doeakland/blob/main/adapters/cpp/README.md"
     },
@@ -262,7 +287,8 @@
           "run",
           "{source}"
         ],
-        "automaticInstall": false
+        "automaticInstall": false,
+        "sourceTransport": "temporary-file"
       },
       "ziplang": {
         "syntax": "calcutol:go(code)",
@@ -278,7 +304,11 @@
           "stderr"
         ],
         "supportsCancellation": true,
-        "inheritsUserPermissions": true
+        "inheritsUserPermissions": true,
+        "maxSourceBytes": 65536,
+        "maxOutputBytesPerStream": 1048576,
+        "outputEncoding": "utf-8",
+        "workingDirectory": "project"
       },
       "documentation": "https://github.com/idkshdcs/doeakland/blob/main/adapters/go/README.md"
     }
