@@ -154,3 +154,6 @@ doeakland key remove
 The install command prompts for the token without echoing it and stores it through the operating system credential-store backend. The verifier checks the Ed25519 signature, product scope, expiry, issue time, and local installation identifier. Language execution, library operations, and Docker sandbox execution require a valid installed Doeakland entitlement; `version`, `check`, and key-management bootstrap commands remain available.
 
 **Not yet production-complete:** this repository does not yet host or deploy the signing/issuance service, does not enforce public-IP binding or the 10-second active-session expiry refresh, and does not provide token reset/recovery. Do not issue real customer keys or advertise the monthly-key system as fully supported until those server-side pieces and the ZipLang verifier are deployed and tested.
+
+
+The key client now checks the deployed issuer before protected operations and repeats online validation every 10 seconds while a protected process remains active. The issuer rejects revoked keys, expired keys, product-scope mismatches, installation mismatches, and public-IP changes. A maintainer can use the reset operation with the canonical product repository URL to revoke the prior key and bind a replacement to the currently observed IP.
