@@ -5,12 +5,12 @@
 ## Product scopes
 
 A key is issued for exactly one product:
-- zipland (ZipLang product scope; authorizes only ZipLang-protected features)
+- zipland (ZipLang product scope; authorizes ZipLang-native features)
 - doeakland (Doeakland product scope; authorizes Doeakland language, library, sandbox, and direct-runtime features)
 
 The authentication bootstrap itself remains available without a key: help, createkey, resetkey, and auth status. A key from one product must never authorize the other.
 
-A key issued for one product must never authorize the other. The CLI accepts one selector per issuance request:
+A key issued for one product must never authorize the other. A ZipLang key gates ZipLang-native CLI/runtime, project, Workspace, and ZIP features; the existing legacy calcutol adapter calls are the explicit no-key exception. A Doeakland key gates Doeakland language, library, sandbox, and direct-runtime features. The CLI accepts one selector per issuance request:
 
 ~~~cmd
 createkey --zipland
@@ -32,7 +32,7 @@ Because public IPs can change (mobile networks, VPNs, ISP reassignment), an IP m
 - While a protected session is active, refresh/expiry enforcement must stop protected operations no later than 10 seconds after the entitlement expires.
 - Expiry must never delete projects, source files, libraries, or user data.
 - ZipLang's legacy calcutor path is outside the Doeakland token gate.
-- Offline behavior must be explicit: a signed local entitlement can be checked offline until its embedded expiry, but cannot prove that an IP binding or revocation has not changed. No unlimited offline grace period is allowed by default.
+- Offline behavior must be explicit: a signed local entitlement can be checked offline until its embedded expiry, so installed local features remain usable without a network connection while the key is valid. Offline clients cannot learn about a new revocation or IP rebind until reconnecting. No unlimited offline grace period is allowed by default.
 
 ## Renewal command
 
@@ -47,7 +47,11 @@ Only those two canonical repository URLs (and their documented canonical forms) 
 
 The GitHub repository is a product identity/reference, not the issuer. Never download and execute a script from a branch or PR to mint a key. Pin trusted release metadata and verify signatures before updating any client component.
 
-## Token storage and verification
+## Token display, storage, and verification
+
+At initial issuance and successful reset, show the plaintext token once in the CMD output so the user can copy it. Save the credential immediately in the protected OS credential store. Do not write it to shell history, log files, source code, or project folders, and never display it again through status commands. Redact it from errors and diagnostics.
+
+
 
 - Use a signed, short, opaque credential; never store the plaintext key in source code, Git, project ZIPs, logs, or command history.
 - Prefer Windows Credential Manager / DPAPI on Windows and the platform credential store elsewhere.
