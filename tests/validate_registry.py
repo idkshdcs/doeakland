@@ -137,4 +137,17 @@ for snippet in snippets.get("snippets", []):
             f"{snippet_id}: snippet path escapes repository (including symlinks)")
     require(path.is_file(), f"{snippet_id}: missing snippet file: {relative}")
 
+ziplang_examples = {
+    snippet.get("language", ""): snippet
+    for snippet in snippets.get("snippets", [])
+    if snippet.get("format") == "ziplang-source"
+}
+require(set(ziplang_examples) >= expected_languages,
+        "every supported language must have a ZipLang calcutol example")
+for language_id in expected_languages:
+    example = ziplang_examples[language_id]
+    example_path = ROOT / Path(*PurePosixPath(example["path"]).parts)
+    require(f"calcutol:{language_id}(" in example_path.read_text(encoding="utf-8"),
+            f"{language_id}: ZipLang example must call its matching adapter")
+
 print(f"Validated {len(languages)} language(s) and {len(snippet_ids)} snippet(s).")
