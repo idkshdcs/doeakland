@@ -1,7 +1,10 @@
 import os
 import subprocess
+import sys
 import tempfile
+import time
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from doeakland.language import (
@@ -19,6 +22,30 @@ class DoeaklandLanguageTests(unittest.TestCase):
         runtime = Interpreter(root=Path.cwd(), output=output.append)
         runtime.execute(source)
         return output
+
+    def test_direct_runtime_timeout_terminates_descendant_processes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            marker = root / "descendant-survived.txt"
+            child_code = (
+                "import time; "
+                "time.sleep(2); "
+                f"open({str(marker)!r}, 'w', encoding='utf-8').write('survived')"
+            )
+            parent_code = (
+                "import subprocess, sys, time; "
+                f"subprocess.Popen([sys.executable, '-c', {child_code!r}]); "
+                "time.sleep(30)"
+            )
+            (root / "parent.py").write_text(parent_code, encoding="utf-8")
+            runtime = Interpreter(root=root, output=lambda _: None)
+
+            with patch("doeakland.language.DIRECT_RUNTIME_TIMEOUT_SECONDS", 1):
+                with self.assertRaisesRegex(DoeaklandRuntimeError, "process tree was terminated"):
+                    runtime.execute('run python "parent.py"', filename=root / "main.doe")
+
+            time.sleep(2.5)
+            self.assertFalse(marker.exists(), "descendant process survived the runtime timeout")
 
     def test_variables_and_output(self):
         output = self.run_source('''
