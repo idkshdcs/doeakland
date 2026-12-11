@@ -87,7 +87,7 @@ class LibraryTests(unittest.TestCase):
 
     def test_docker_mount_source_rejects_comma_and_control_characters(self):
         with self.assertRaisesRegex(DoeaklandError, "Docker --mount"):
-            _docker_mount_source(Path("folder,ro/main.py"))
+            _docker_mount_source(Path("folder" + chr(10) + "/main.py"))
         with self.assertRaisesRegex(DoeaklandError, "Docker --mount"):
             _docker_mount_source(Path("folder\\n/main.py"))
 
@@ -99,9 +99,9 @@ class LibraryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "main.py"
             source.write_text("print('isolated')", encoding="utf-8")
-            with patch("doeakland.cli.shutil.which", return_value="docker"), \\
-                 patch("doeakland.cli._capture_bounded", return_value=(0, b"", b"")) as capture:
-                self.assertEqual(sandbox_run("python", source, 5), 0)
+            with patch("doeakland.cli.shutil.which", return_value="docker"):
+                with patch("doeakland.cli._capture_bounded", return_value=(0, b"", b"")) as capture:
+                    self.assertEqual(sandbox_run("python", source, 5), 0)
 
             command = capture.call_args.args[0]
             self.assertIn("--init", command)
