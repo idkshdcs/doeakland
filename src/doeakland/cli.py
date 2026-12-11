@@ -274,7 +274,7 @@ def _docker_mount_source(source: Path) -> str:
     value = os.fspath(source)
     # Docker's --mount parser uses commas as field separators even though
     # subprocess receives an argument list (there is no shell to quote here).
-    if any(character in value for character in (",", "\\x00", "\\n", "\\r")):
+    if "," in value or any(ord(character) < 32 for character in value):
         raise DoeaklandError("Sandbox source path contains a character unsupported by Docker --mount (comma or control character).")
     return value
 
