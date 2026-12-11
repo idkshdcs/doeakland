@@ -2,10 +2,11 @@ import hashlib
 import json
 import tempfile
 import unittest
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
-from doeakland.cli import DoeaklandError, MANIFEST, create_library, sandbox_run, verify_library
+from doeakland.cli import DoeaklandError, MANIFEST, _capture_bounded, _docker_mount_source, create_library, sandbox_run, verify_library
 
 
 class LibraryTests(unittest.TestCase):
@@ -55,6 +56,59 @@ class LibraryTests(unittest.TestCase):
             output.mkdir()
             with self.assertRaisesRegex(DoeaklandError, "already exists"):
                 create_library(source, output, "example", "1.0.0")
+
+    def test_bounded_capture_keeps_normal_stdout_and_stderr(self):
+        code = "import sys; print('out'); print('err', file=sys.stderr)"
+        returncode, stdout, stderr = _capture_bounded([sys.executable, "-c", code], 5)
+        self.assertEqual(returncode, 0)
+        self.assertEqual(stdout.replace(b"\r\n", b"\n"), b"out\n")
+        self.assertEqual(stderr.replace(b"\r\n", b"\n"), b"err\n")
+
+    def test_bounded_capture_calls_cleanup_on_output_overflow(self):
+        code = "import sys; sys.stdout.write('x' * (1024 * 1024 + 1)); sys.stdout.flush()"
+        cleanup_calls = []
+        with self.assertRaisesRegex(DoeaklandError, "output exceeded 1 MiB"):
+            _capture_bounded([sys.executable, "-c", code], 5, on_abort=lambda: cleanup_calls.append(True))
+        self.assertEqual(cleanup_calls, [True])
+
+    def test_bounded_capture_stops_stdout_overflow(self):
+        code = "import sys; sys.stdout.write('x' * (1024 * 1024 + 1)); sys.stdout.flush()"
+        with self.assertRaisesRegex(DoeaklandError, "output exceeded 1 MiB"):
+            _capture_bounded([sys.executable, "-c", code], 5)
+
+    def test_bounded_capture_stops_stderr_overflow(self):
+        code = "import sys; sys.stderr.write('x' * (1024 * 1024 + 1)); sys.stderr.flush()"
+        with self.assertRaisesRegex(DoeaklandError, "output exceeded 1 MiB"):
+            _capture_bounded([sys.executable, "-c", code], 5)
+
+    def test_bounded_capture_enforces_timeout(self):
+        with self.assertRaisesRegex(DoeaklandError, "timed out"):
+            _capture_bounded([sys.executable, "-c", "import time; time.sleep(5)"], 0.1)
+
+    def test_docker_mount_source_rejects_comma_and_control_characters(self):
+        with self.assertRaisesRegex(DoeaklandError, "Docker --mount"):
+            _docker_mount_source(Path("folder" + chr(10) + "/main.py"))
+        with self.assertRaisesRegex(DoeaklandError, "Docker --mount"):
+            _docker_mount_source(Path("folder" + chr(13) + "/main.py"))
+
+    def test_docker_mount_source_preserves_paths_with_spaces(self):
+        path = Path("folder with spaces/main.py")
+        self.assertEqual(_docker_mount_source(path), str(path))
+
+    def test_sandbox_uses_init_and_read_only_single_file_mount(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "main.py"
+            source.write_text("print('isolated')", encoding="utf-8")
+            with patch("doeakland.cli.shutil.which", return_value="docker"):
+                with patch("doeakland.cli._capture_bounded", return_value=(0, b"", b"")) as capture:
+                    self.assertEqual(sandbox_run("python", source, 5), 0)
+
+            command = capture.call_args.args[0]
+            self.assertIn("--init", command)
+            self.assertIn("--network=none", command)
+            mount = command[command.index("--mount") + 1]
+            self.assertIn("readonly", mount)
+            self.assertIn(f"src={source.resolve()}", mount)
 
     def test_sandbox_refuses_host_execution_when_docker_missing(self):
         with tempfile.TemporaryDirectory() as temporary:

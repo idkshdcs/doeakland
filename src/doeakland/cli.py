@@ -9,6 +9,9 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+import time
+import uuid
 from typing import Any
 
 from .language import DoeaklandRuntimeError, DoeaklandSyntaxError, Interpreter, Parser, run_file
@@ -192,6 +195,90 @@ def verify_library(library: Path) -> int:
     return len(actual)
 
 
+def _capture_bounded(
+    command: list[str],
+    timeout: int,
+    on_abort=None,
+) -> tuple[int, bytes, bytes]:
+    """Capture child output without allowing unbounded host-memory growth."""
+    process = subprocess.Popen(
+        command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        bufsize=0,
+    )
+    stdout = bytearray()
+    stderr = bytearray()
+    output_exceeded = threading.Event()
+
+    def drain(stream, target: bytearray) -> None:
+        try:
+            while True:
+                chunk = stream.read(64 * 1024)
+                if not chunk:
+                    return
+                remaining = MAX_OUTPUT_BYTES - len(target)
+                if len(chunk) > remaining:
+                    if remaining > 0:
+                        target.extend(chunk[:remaining])
+                    output_exceeded.set()
+                else:
+                    target.extend(chunk)
+        finally:
+            stream.close()
+
+    readers = [
+        threading.Thread(target=drain, args=(process.stdout, stdout), daemon=True),
+        threading.Thread(target=drain, args=(process.stderr, stderr), daemon=True),
+    ]
+    for reader in readers:
+        reader.start()
+
+    deadline = time.monotonic() + timeout
+    timed_out = False
+    while process.poll() is None:
+        if output_exceeded.is_set():
+            break
+        if time.monotonic() >= deadline:
+            timed_out = True
+            break
+        time.sleep(0.01)
+
+    if output_exceeded.is_set() or timed_out:
+        if on_abort is not None:
+            try:
+                on_abort()
+            except (OSError, subprocess.SubprocessError):
+                pass
+        if process.poll() is None:
+            process.terminate()
+        try:
+            process.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+    process.wait()
+    for reader in readers:
+        reader.join(timeout=2)
+
+    if any(reader.is_alive() for reader in readers):
+        process.kill()
+        raise DoeaklandError("Unable to close sandbox output streams after process termination.")
+    if output_exceeded.is_set():
+        raise DoeaklandError("Sandbox output exceeded 1 MiB on stdout or stderr; execution was stopped.")
+    if timed_out:
+        raise DoeaklandError(f"Sandbox timed out after {timeout} seconds.")
+    return process.returncode, bytes(stdout), bytes(stderr)
+
+
+def _docker_mount_source(source: Path) -> str:
+    value = os.fspath(source)
+    # Docker's --mount parser uses commas as field separators even though
+    # subprocess receives an argument list (there is no shell to quote here).
+    if "," in value or any(ord(character) < 32 for character in value):
+        raise DoeaklandError("Sandbox source path contains a character unsupported by Docker --mount (comma or control character).")
+    return value
+
+
 def sandbox_run(language: str, source: Path, timeout: int) -> int:
     language = language.lower()
     if language not in LANGUAGES:
@@ -211,15 +298,15 @@ def sandbox_run(language: str, source: Path, timeout: int) -> int:
         raise DoeaklandError("Docker is required. Doeakland will not fall back to unsandboxed host execution.")
     filename = source.name
     container_source = f"/src/{filename}"
-    command = [docker, "run", "--rm", "--pull=never", "--network=none",
+    container_name = f"doeakland-{uuid.uuid4().hex}"
+    mount_source = _docker_mount_source(source)
+    command = [docker, "run", "--rm", "--init", "--name", container_name, "--pull=never", "--network=none",
                "--read-only", "--memory=256m", "--memory-swap=256m", "--cpus=1",
                "--pids-limit=64", "--cap-drop=ALL", "--security-opt=no-new-privileges",
                "--user=65534:65534", "--tmpfs", "/tmp:rw,nosuid,nodev,size=128m,mode=1777",
-               "--mount", f"type=bind,src={source},dst={container_source},readonly",
+               "--mount", f"type=bind,src={mount_source},dst={container_source},readonly",
                "--workdir", "/tmp", "--env", "HOME=/tmp", "--env", "TMPDIR=/tmp"]
-    if language == "c":
-        command += ["--env", f"SRC={filename}"]
-    elif language == "cpp":
+    if language in ("c", "cpp"):
         command += ["--env", f"SRC={filename}"]
     elif language == "go":
         command += ["--env", "GOTOOLCHAIN=local", "--env", "GOPROXY=off",
@@ -229,22 +316,34 @@ def sandbox_run(language: str, source: Path, timeout: int) -> int:
         command.extend(command_template)
     else:
         command.extend([container_source if item == "{source}" else item for item in command_template])
-    try:
-        result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE, timeout=timeout, check=False)
-    except subprocess.TimeoutExpired as exc:
-        raise DoeaklandError(f"Sandbox timed out after {timeout} seconds.") from exc
-    stdout = result.stdout[:MAX_OUTPUT_BYTES]
-    stderr = result.stderr[:MAX_OUTPUT_BYTES]
+
+    def stop_container() -> None:
+        try:
+            stopped = subprocess.run(
+                [docker, "stop", "--time=1", container_name],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                timeout=5, check=False,
+            )
+            if stopped.returncode == 0:
+                return
+        except (OSError, subprocess.SubprocessError):
+            pass
+        # If graceful stop fails or times out, make a best-effort hard stop.
+        try:
+            subprocess.run(
+                [docker, "kill", container_name],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                timeout=5, check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+    returncode, stdout, stderr = _capture_bounded(command, timeout, on_abort=stop_container)
     if stdout:
         sys.stdout.buffer.write(stdout)
-        if len(result.stdout) > MAX_OUTPUT_BYTES:
-            print("\n[Doeakland] stdout truncated at 1 MiB.", file=sys.stderr)
     if stderr:
         sys.stderr.buffer.write(stderr)
-        if len(result.stderr) > MAX_OUTPUT_BYTES:
-            print("\n[Doeakland] stderr truncated at 1 MiB.", file=sys.stderr)
-    return result.returncode
+    return returncode
 
 
 def build_parser() -> argparse.ArgumentParser:
