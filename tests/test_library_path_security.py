@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -45,6 +46,7 @@ class LibraryPathSecurityTests(unittest.TestCase):
                 with self.assertRaises(DoeaklandError):
                     _safe_relative(candidate)
 
+    @unittest.skipIf(os.name == "nt", "Windows cannot create reserved device filenames")
     def test_create_library_rejects_nonportable_source_filename(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
