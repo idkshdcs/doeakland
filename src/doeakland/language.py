@@ -11,6 +11,9 @@ from typing import Any
 VERSION = "0.202"
 MAX_STEPS = 100_000
 MAX_DEPTH = 64
+MAX_SOURCE_BYTES = 1 * 1024 * 1024
+MAX_TOKENS = 100_000
+MAX_IMPORT_FILES = 256
 TOKEN = re.compile(
     r'(?P<space>\s+)|(?P<comment>\#[^\n]*)|'
     r'(?P<string>"(?:\\.|[^"\\])*")|(?P<number>\d+(?:\.\d+)?)|'
@@ -32,6 +35,8 @@ class Tok:
     col: int
 
 def lex(text: str) -> list[Tok]:
+    if len(text.encode("utf-8")) > MAX_SOURCE_BYTES:
+        raise DoeaklandSyntaxError(f"DOE008: source exceeds {MAX_SOURCE_BYTES} bytes")
     out: list[Tok] = []
     pos = 0
     line = col = 1
@@ -44,6 +49,8 @@ def lex(text: str) -> list[Tok]:
         if kind == "space" and "\n" in raw:
             out.append(Tok("op", ";", line, col))
         elif kind != "comment" and kind != "space":
+            if len(out) >= MAX_TOKENS:
+                raise DoeaklandSyntaxError(f"DOE008 {line}:{col}: token limit of {MAX_TOKENS} exceeded")
             out.append(Tok(kind, raw, line, col))
         n = raw.count("\n")
         if n:
@@ -236,10 +243,13 @@ class Interpreter:
     def execute(self, source: str, filename: Path | None = None) -> None:
         file = (filename or (self.root / "main.doe")).resolve()
         self.root = self.root.resolve()
+        self.loaded.add(file)
         try:
             self._exec(Parser(source).parse(), self.globals, file)
         except _Return as exc:
             raise DoeaklandRuntimeError("DOE124: ret cannot be used outside a function") from exc
+        except RecursionError as exc:
+            raise DoeaklandRuntimeError("DOE126: parser or execution nesting limit exceeded") from exc
 
     def _exec(self, body: list[tuple], env: dict[str, Any], file: Path) -> None:
         for s in body:
@@ -302,7 +312,12 @@ class Interpreter:
                 if target.suffix != ".doe" or not target.is_file():
                     raise DoeaklandRuntimeError(f"DOE106 {s[2]}: import must name an existing .doe file")
                 if target not in self.loaded:
-                    self.loaded.add(target); self._exec(Parser(target.read_text(encoding="utf-8")).parse(), env, target)
+                    if len(self.loaded) >= MAX_IMPORT_FILES:
+                        raise DoeaklandRuntimeError(f"DOE127 {s[2]}: import limit of {MAX_IMPORT_FILES} files exceeded")
+                    if target.stat().st_size > MAX_SOURCE_BYTES:
+                        raise DoeaklandRuntimeError(f"DOE128 {s[2]}: imported source exceeds {MAX_SOURCE_BYTES} bytes")
+                    self.loaded.add(target)
+                    self._exec(Parser(target.read_text(encoding="utf-8")).parse(), env, target)
             elif kind == "run":
                 self._run(s[1], s[2], file, s[3])
             elif kind == "try":
@@ -442,4 +457,6 @@ class Interpreter:
 def run_file(path: Path) -> None:
     path=path.resolve(strict=True)
     if path.suffix.lower() != ".doe": raise DoeaklandSyntaxError("Doeakland source files must use the .doe extension")
+    if path.stat().st_size > MAX_SOURCE_BYTES:
+        raise DoeaklandSyntaxError(f"DOE008: source exceeds {MAX_SOURCE_BYTES} bytes")
     Interpreter(root=path.parent).execute(path.read_text(encoding="utf-8"), filename=path)
