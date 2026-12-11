@@ -53,13 +53,13 @@ class DoeaklandLanguageTests(unittest.TestCase):
                 (root / f"module-{index}.doe").write_text("", encoding="utf-8")
             runtime = Interpreter(root=root, output=lambda value: None)
             with self.assertRaisesRegex(DoeaklandRuntimeError, "import limit"):
-                runtime.execute("\\n".join(imports), filename=root / "main.doe")
+                runtime.execute("\n".join(imports), filename=root / "main.doe")
 
     def test_recursive_import_depth_is_bounded(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             for index in range(66):
-                next_import = f'imp "module-{index + 1}.doe"\\n' if index < 65 else ""
+                next_import = f'imp "module-{index + 1}.doe"\n' if index < 65 else ""
                 (root / f"module-{index}.doe").write_text(next_import, encoding="utf-8")
             runtime = Interpreter(root=root, output=lambda value: None)
             with self.assertRaisesRegex(DoeaklandRuntimeError, "import nesting limit"):
