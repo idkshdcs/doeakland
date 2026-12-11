@@ -89,7 +89,7 @@ class LibraryTests(unittest.TestCase):
         with self.assertRaisesRegex(DoeaklandError, "Docker --mount"):
             _docker_mount_source(Path("folder" + chr(10) + "/main.py"))
         with self.assertRaisesRegex(DoeaklandError, "Docker --mount"):
-            _docker_mount_source(Path("folder\\n/main.py"))
+            _docker_mount_source(Path("folder" + chr(13) + "/main.py"))
 
     def test_docker_mount_source_preserves_paths_with_spaces(self):
         path = Path("folder with spaces/main.py")
