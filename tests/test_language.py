@@ -48,7 +48,7 @@ class DoeaklandLanguageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             for index in range(257):
-                next_import = f'imp "module-{index + 1}.doe"\\n' if index < 256 else ""
+                next_import = f'imp "module-{index + 1}.doe"\n' if index < 256 else ""
                 (root / f"module-{index}.doe").write_text(next_import, encoding="utf-8")
             runtime = Interpreter(root=root, output=lambda value: None)
             with self.assertRaisesRegex(DoeaklandRuntimeError, "import limit"):
