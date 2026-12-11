@@ -224,6 +224,6 @@ The initial interpreter subset is implemented and tested. Doeakland is not yet a
 
 ## 9. Interpreter resource limits
 
-The interpreter rejects source files larger than 1 MiB, limits each parsed source to 100,000 tokens, and permits at most 256 distinct imported `.doe` files per execution. Imported file sizes are checked before reading. Excessive parser/runtime recursion is converted into a controlled Doeakland diagnostic instead of an uncaught Python traceback.
+The interpreter rejects source files larger than 1 MiB, limits each parsed source to 100,000 tokens, and permits at most 256 distinct `.doe` files per execution and 64 nested import levels. Imported file sizes are checked before reading. Excessive parser/runtime recursion is converted into a controlled Doeakland diagnostic instead of an uncaught Python traceback.
 
 These are input and interpreter resource limits; they do not turn direct Python, Batch, or PowerShell execution into a sandbox.
