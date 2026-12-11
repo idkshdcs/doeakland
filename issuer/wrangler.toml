@@ -8,22 +8,19 @@ database_name = "product-key-issuer"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
-# Edge rate limits are best-effort and are enforced per Cloudflare location.
-# The Worker also fails closed if any required binding is missing or unavailable.
-[[unsafe.bindings]]
+# Cloudflare edge rate limits are approximate and scoped per Cloudflare location.
+# The Worker fails closed if a required binding is missing or unavailable.
+[[ratelimits]]
 name = "ISSUE_RATE_LIMITER"
-type = "ratelimit"
 namespace_id = "1001"
 simple = { limit = 5, period = 60 }
 
-[[unsafe.bindings]]
+[[ratelimits]]
 name = "ISSUE_INSTALLATION_LIMITER"
-type = "ratelimit"
 namespace_id = "1002"
 simple = { limit = 3, period = 60 }
 
-[[unsafe.bindings]]
+[[ratelimits]]
 name = "VERIFY_RATE_LIMITER"
-type = "ratelimit"
 namespace_id = "1003"
 simple = { limit = 30, period = 60 }
