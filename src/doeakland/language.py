@@ -14,6 +14,7 @@ MAX_DEPTH = 64
 MAX_SOURCE_BYTES = 1 * 1024 * 1024
 MAX_TOKENS = 100_000
 MAX_IMPORT_FILES = 256
+MAX_IMPORT_DEPTH = 64
 TOKEN = re.compile(
     r'(?P<space>\s+)|(?P<comment>\#[^\n]*)|'
     r'(?P<string>"(?:\\.|[^"\\])*")|(?P<number>\d+(?:\.\d+)?)|'
@@ -233,6 +234,7 @@ class Interpreter:
         self.steps = 0
         self.depth = 0
         self.loaded: set[Path] = set()
+        self.import_depth = 0
         self._env_types: dict[int, dict[str, str]] = {}
 
     def tick(self, line: int) -> None:
@@ -316,8 +318,14 @@ class Interpreter:
                         raise DoeaklandRuntimeError(f"DOE127 {s[2]}: import limit of {MAX_IMPORT_FILES} files exceeded")
                     if target.stat().st_size > MAX_SOURCE_BYTES:
                         raise DoeaklandRuntimeError(f"DOE128 {s[2]}: imported source exceeds {MAX_SOURCE_BYTES} bytes")
+                    if self.import_depth >= MAX_IMPORT_DEPTH:
+                        raise DoeaklandRuntimeError(f"DOE129 {s[2]}: import nesting limit of {MAX_IMPORT_DEPTH} exceeded")
                     self.loaded.add(target)
-                    self._exec(Parser(target.read_text(encoding="utf-8")).parse(), env, target)
+                    self.import_depth += 1
+                    try:
+                        self._exec(Parser(target.read_text(encoding="utf-8")).parse(), env, target)
+                    finally:
+                        self.import_depth -= 1
             elif kind == "run":
                 self._run(s[1], s[2], file, s[3])
             elif kind == "try":
