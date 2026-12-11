@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
-from doeakland.cli import DoeaklandError, MANIFEST, _capture_bounded, create_library, sandbox_run, verify_library
+from doeakland.cli import DoeaklandError, MANIFEST, _capture_bounded, _docker_mount_source, create_library, sandbox_run, verify_library
 
 
 class LibraryTests(unittest.TestCase):
@@ -84,6 +84,31 @@ class LibraryTests(unittest.TestCase):
     def test_bounded_capture_enforces_timeout(self):
         with self.assertRaisesRegex(DoeaklandError, "timed out"):
             _capture_bounded([sys.executable, "-c", "import time; time.sleep(5)"], 0.1)
+
+    def test_docker_mount_source_rejects_comma_and_control_characters(self):
+        with self.assertRaisesRegex(DoeaklandError, "Docker --mount"):
+            _docker_mount_source(Path("folder,ro/main.py"))
+        with self.assertRaisesRegex(DoeaklandError, "Docker --mount"):
+            _docker_mount_source(Path("folder\\n/main.py"))
+
+    def test_docker_mount_source_preserves_paths_with_spaces(self):
+        path = Path("folder with spaces/main.py")
+        self.assertEqual(_docker_mount_source(path), str(path))
+
+    def test_sandbox_uses_init_and_read_only_single_file_mount(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "main.py"
+            source.write_text("print('isolated')", encoding="utf-8")
+            with patch("doeakland.cli.shutil.which", return_value="docker"), \\
+                 patch("doeakland.cli._capture_bounded", return_value=(0, b"", b"")) as capture:
+                self.assertEqual(sandbox_run("python", source, 5), 0)
+
+            command = capture.call_args.args[0]
+            self.assertIn("--init", command)
+            self.assertIn("--network=none", command)
+            mount = command[command.index("--mount") + 1]
+            self.assertIn("readonly", mount)
+            self.assertIn(f"src={source.resolve()}", mount)
 
     def test_sandbox_refuses_host_execution_when_docker_missing(self):
         with tempfile.TemporaryDirectory() as temporary:
