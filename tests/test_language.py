@@ -1,3 +1,4 @@
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -5,7 +6,10 @@ from doeakland.language import (
     DoeaklandRuntimeError,
     DoeaklandSyntaxError,
     Interpreter,
+    MAX_SOURCE_BYTES,
+    MAX_TOKENS,
     Parser,
+    lex,
 )
 
 
@@ -15,6 +19,51 @@ class DoeaklandLanguageTests(unittest.TestCase):
         runtime = Interpreter(root=Path.cwd(), output=output.append)
         runtime.execute(source)
         return output
+
+    def test_source_byte_limit_is_enforced(self):
+        with self.assertRaisesRegex(DoeaklandSyntaxError, "source exceeds"):
+            Parser(" " * (MAX_SOURCE_BYTES + 1))
+
+    def test_token_limit_is_enforced(self):
+        source = "ut(1);" * (MAX_TOKENS // 5 + 1)
+        with self.assertRaisesRegex(DoeaklandSyntaxError, "token limit"):
+            lex(source)
+
+    def test_deep_parser_nesting_returns_controlled_error(self):
+        source = "(" * 1500 + "1" + ")" * 1500
+        runtime = Interpreter(root=Path.cwd(), output=lambda value: None)
+        with self.assertRaisesRegex(DoeaklandRuntimeError, "nesting limit"):
+            runtime.execute("ut(" + source + ")")
+
+    def test_imported_source_size_is_checked_before_read(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "main.doe").write_text('imp "large.doe"', encoding="utf-8")
+            (root / "large.doe").write_bytes(b" " * (MAX_SOURCE_BYTES + 1))
+            runtime = Interpreter(root=root, output=lambda value: None)
+            with self.assertRaisesRegex(DoeaklandRuntimeError, "imported source exceeds"):
+                runtime.execute('imp "large.doe"', filename=root / "main.doe")
+
+    def test_import_file_count_is_bounded(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            imports = []
+            for index in range(257):
+                imports.append(f'imp "module-{index}.doe"')
+                (root / f"module-{index}.doe").write_text("", encoding="utf-8")
+            runtime = Interpreter(root=root, output=lambda value: None)
+            with self.assertRaisesRegex(DoeaklandRuntimeError, "import limit"):
+                runtime.execute("\n".join(imports), filename=root / "main.doe")
+
+    def test_recursive_import_depth_is_bounded(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for index in range(66):
+                next_import = f'imp "module-{index + 1}.doe"\n' if index < 65 else ""
+                (root / f"module-{index}.doe").write_text(next_import, encoding="utf-8")
+            runtime = Interpreter(root=root, output=lambda value: None)
+            with self.assertRaisesRegex(DoeaklandRuntimeError, "import nesting limit"):
+                runtime.execute('imp "module-0.doe"', filename=root / "main.doe")
 
     def test_variables_and_output(self):
         output = self.run_source('''
