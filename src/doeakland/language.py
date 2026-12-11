@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
+import signal
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,6 +13,7 @@ from typing import Any
 VERSION = "0.202"
 MAX_STEPS = 100_000
 MAX_DEPTH = 64
+DIRECT_RUNTIME_TIMEOUT_SECONDS = 30
 TOKEN = re.compile(
     r'(?P<space>\s+)|(?P<comment>\#[^\n]*)|'
     r'(?P<string>"(?:\\.|[^"\\])*")|(?P<number>\d+(?:\.\d+)?)|'
@@ -392,9 +395,64 @@ class Interpreter:
             if not host: raise DoeaklandRuntimeError("DOE119: PowerShell host is not installed")
             cmd=[host,"-NoProfile","-File",str(target)]
         else: raise DoeaklandRuntimeError(f"DOE120 {line}: runtime and file extension/platform do not match")
-        try: result=subprocess.run(cmd,cwd=self.root,timeout=30,check=False)
-        except subprocess.TimeoutExpired as exc: raise DoeaklandRuntimeError(f"DOE121 {line}: direct runtime exceeded 30 seconds") from exc
-        if result.returncode: raise DoeaklandRuntimeError(f"DOE122 {line}: external runtime exited with {result.returncode}")
+        creationflags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
+        try:
+            process = subprocess.Popen(
+                cmd,
+                cwd=self.root,
+                creationflags=creationflags,
+                start_new_session=(os.name != "nt"),
+            )
+        except OSError as exc:
+            raise DoeaklandRuntimeError(f"DOE119 {line}: could not start {runtime} runtime: {exc}") from exc
+
+        try:
+            return_code = process.wait(timeout=DIRECT_RUNTIME_TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired as exc:
+            _terminate_process_tree(process)
+            raise DoeaklandRuntimeError(
+                f"DOE121 {line}: direct runtime exceeded {DIRECT_RUNTIME_TIMEOUT_SECONDS} seconds; its process tree was terminated"
+            ) from exc
+
+        if return_code:
+            raise DoeaklandRuntimeError(f"DOE122 {line}: external runtime exited with {return_code}")
+
+
+def _terminate_process_tree(process: subprocess.Popen) -> None:
+    """Terminate the child process group created for a direct runtime invocation."""
+    if process.poll() is not None:
+        return
+    if os.name == "nt":
+        try:
+            subprocess.run(
+                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=5,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    else:
+        try:
+            os.killpg(process.pid, getattr(signal, "SIGKILL", signal.SIGTERM))
+        except ProcessLookupError:
+            pass
+        except OSError:
+            pass
+
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        try:
+            process.kill()
+        except OSError:
+            pass
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
 
     @staticmethod
     def _bad(message): raise DoeaklandRuntimeError(message)
