@@ -129,3 +129,17 @@ Issue JSON example:
 ~~~
 
 ZipLang scope requires the exact ZipLang repository URL. A key lasts 30 days. Issue/reset are admin-only. Cloudflare Worker uses the edge-provided `CF-Connecting-IP` header and does not trust arbitrary forwarded headers.
+
+
+## Security controls and rate limits
+
+The Worker applies Cloudflare edge rate limits before parsing or verifying requests:
+
+- Issue/reset: 5 requests per client IP per minute.
+- Issue/reset: 3 requests per product + installation ID per minute.
+- Verify and public-key retrieval: 30 requests per client IP per minute.
+- JSON request bodies are streamed and capped at 16 KiB.
+
+Excess requests receive HTTP `429` with `Retry-After: 60`. Missing or unavailable rate-limit bindings fail closed with HTTP `503`. Configure these bindings from `wrangler.toml`; use Wrangler 4.36.0 or newer.
+
+**Rate-limit accuracy caveat:** Cloudflare's Workers Rate Limiting API is approximate and maintains counters per Cloudflare location. It reduces automated abuse but is not a strict global quota. A strict global issuance quota requires a single strongly consistent counter, such as a Durable Object. See [SECURITY.md](SECURITY.md) for the complete policy and limitations.
