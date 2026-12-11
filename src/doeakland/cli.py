@@ -18,6 +18,7 @@ VERSION = "0.202"
 MANIFEST = "doeakland.library.json"
 MAX_FILE_BYTES = 16 * 1024 * 1024
 MAX_LIBRARY_FILES = 10_000
+MAX_LIBRARY_BYTES = 1 * 1024 * 1024 * 1024
 MAX_SOURCE_BYTES = 1 * 1024 * 1024
 MAX_OUTPUT_BYTES = 1 * 1024 * 1024
 LIBRARY_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$")
@@ -42,11 +43,35 @@ def _json_bytes(value: Any) -> bytes:
 def _safe_relative(raw: str) -> str:
     if not isinstance(raw, str) or not raw or "\\" in raw or "\x00" in raw:
         raise DoeaklandError(f"Invalid library path: {raw!r}")
-    path = PurePosixPath(raw)
+    if any(ord(character) < 32 or ord(character) == 127 for character in raw):
+        raise DoeaklandError(f"Control characters are not allowed in library paths: {raw!r}")
+
+    # Validate raw segments before PurePosixPath can normalize repeated separators.
+    raw_parts = raw.split("/")
+    if any(part in ("", ".", "..") for part in raw_parts):
+        raise DoeaklandError(f"Unsafe library path: {raw!r}")
+
+    from unicodedata import normalize
+    normalized = normalize("NFC", raw)
+    parts = normalized.split("/")
+    if len(normalized) > 1024 or any(len(part) > 255 for part in parts):
+        raise DoeaklandError(f"Library path is too long: {raw!r}")
+
+    invalid_windows = set('<>:"|?*')
+    reserved_names = {"con", "prn", "aux", "nul", "conin$", "conout$"}
+    for part in parts:
+        if part.endswith((" ", ".")) or any(character in invalid_windows for character in part):
+            raise DoeaklandError(f"Non-portable library path segment: {part!r}")
+        stem = part.split(".", 1)[0].casefold()
+        if stem in reserved_names or re.fullmatch(r"(com|lpt)[1-9]", stem):
+            raise DoeaklandError(f"Reserved Windows device name in library path: {part!r}")
+
+    path = PurePosixPath(normalized)
     if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
         raise DoeaklandError(f"Unsafe library path: {raw!r}")
-    normalized = path.as_posix()
-    if normalized == MANIFEST or normalized.startswith(MANIFEST + "/"):
+    reserved = MANIFEST.casefold()
+    folded = normalized.casefold()
+    if folded == reserved or folded.startswith(reserved + "/"):
         raise DoeaklandError(f"Reserved library path: {raw!r}")
     return normalized
 
@@ -56,6 +81,7 @@ def _collect_sources(root: Path, output: Path) -> list[tuple[str, Path]]:
     output_resolved = output.resolve()
     records: list[tuple[str, Path]] = []
     seen: set[str] = set()
+    total_bytes = 0
     for current, dirs, names in os.walk(root, followlinks=False):
         base = Path(current)
         kept_dirs = []
@@ -76,8 +102,12 @@ def _collect_sources(root: Path, output: Path) -> list[tuple[str, Path]]:
             if folded in seen:
                 raise DoeaklandError(f"Case-insensitive duplicate path: {relative}")
             seen.add(folded)
-            if item.stat().st_size > MAX_FILE_BYTES:
+            size = item.stat().st_size
+            if size > MAX_FILE_BYTES:
                 raise DoeaklandError(f"File exceeds {MAX_FILE_BYTES} bytes: {relative}")
+            total_bytes += size
+            if total_bytes > MAX_LIBRARY_BYTES:
+                raise DoeaklandError(f"Library exceeds {MAX_LIBRARY_BYTES} total bytes.")
             records.append((relative, item))
             if len(records) > MAX_LIBRARY_FILES:
                 raise DoeaklandError(f"Library exceeds {MAX_LIBRARY_FILES} files")
@@ -144,6 +174,7 @@ def verify_library(library: Path) -> int:
         raise DoeaklandError("Invalid library file list.")
     expected: dict[str, tuple[int, str]] = {}
     folded: set[str] = set()
+    total_expected_bytes = 0
     for entry in entries:
         if not isinstance(entry, dict) or set(entry) != {"path", "size", "sha256"}:
             raise DoeaklandError("Malformed library file record.")
@@ -153,15 +184,20 @@ def verify_library(library: Path) -> int:
         folded.add(relative.casefold())
         if type(entry["size"]) is not int or entry["size"] < 0 or entry["size"] > MAX_FILE_BYTES:
             raise DoeaklandError(f"Invalid size for {relative}")
+        total_expected_bytes += entry["size"]
+        if total_expected_bytes > MAX_LIBRARY_BYTES:
+            raise DoeaklandError(f"Library exceeds {MAX_LIBRARY_BYTES} total bytes.")
         if not isinstance(entry["sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]):
             raise DoeaklandError(f"Invalid SHA-256 for {relative}")
         expected[relative] = (entry["size"], entry["sha256"])
     for relative in expected:
         parts = PurePosixPath(relative).parts
         for index in range(1, len(parts)):
-            if PurePosixPath(*parts[:index]).as_posix() in expected:
+            parent = PurePosixPath(*parts[:index]).as_posix()
+            if parent.casefold() in folded:
                 raise DoeaklandError(f"File/directory path collision: {relative}")
     actual: set[str] = set()
+    folded_actual: set[str] = set()
     payload = root / "files"
     if not payload.is_dir() or payload.is_symlink():
         raise DoeaklandError("Library payload directory 'files/' is missing or unsafe.")
@@ -176,9 +212,10 @@ def verify_library(library: Path) -> int:
                 raise DoeaklandError("Library contains a non-regular file.")
             relative = file_path.relative_to(payload).as_posix()
             relative = _safe_relative(relative)
-            if relative in actual or relative.casefold() in {x.casefold() for x in actual}:
+            if relative in actual or relative.casefold() in folded_actual:
                 raise DoeaklandError(f"Duplicate payload path: {relative}")
             actual.add(relative)
+            folded_actual.add(relative.casefold())
             if relative not in expected:
                 raise DoeaklandError(f"Unmanifested payload file: {relative}")
             size, digest = expected[relative]
