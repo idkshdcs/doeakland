@@ -13,6 +13,7 @@ from typing import Any
 VERSION = "0.202"
 MAX_STEPS = 100_000
 MAX_DEPTH = 64
+DIRECT_RUNTIME_TIMEOUT_SECONDS = 30
 TOKEN = re.compile(
     r'(?P<space>\s+)|(?P<comment>\#[^\n]*)|'
     r'(?P<string>"(?:\\.|[^"\\])*")|(?P<number>\d+(?:\.\d+)?)|'
@@ -406,11 +407,11 @@ class Interpreter:
             raise DoeaklandRuntimeError(f"DOE119 {line}: could not start {runtime} runtime: {exc}") from exc
 
         try:
-            return_code = process.wait(timeout=30)
+            return_code = process.wait(timeout=DIRECT_RUNTIME_TIMEOUT_SECONDS)
         except subprocess.TimeoutExpired as exc:
             _terminate_process_tree(process)
             raise DoeaklandRuntimeError(
-                f"DOE121 {line}: direct runtime exceeded 30 seconds; its process tree was terminated"
+                f"DOE121 {line}: direct runtime exceeded {DIRECT_RUNTIME_TIMEOUT_SECONDS} seconds; its process tree was terminated"
             ) from exc
 
         if return_code:
