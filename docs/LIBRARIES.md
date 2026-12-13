@@ -18,3 +18,10 @@ doeakland library verify ./dist/mylib.dlib
 ```
 
 Creation refuses to overwrite an existing destination and verifies the result before reporting success. Verification is offline and does not execute library code. A valid digest proves file integrity against the manifest, not that the code is trustworthy or safe.
+
+
+## Cross-platform path and size limits
+
+Library paths are normalized to Unicode NFC and validated against Windows device names, alternate data stream syntax, control characters, invalid/reserved filename characters, trailing dots/spaces, duplicate aliases, and file/directory collisions. This keeps a library created on one operating system from changing meaning when verified on another.
+
+Each file is limited to 16 MiB, the complete library inventory is limited to 1 GiB, and the manifest is limited to 2 MiB. Verification enforces the aggregate limit from the manifest before reading payload files.
