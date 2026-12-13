@@ -232,17 +232,7 @@ def _capture_bounded(
     for reader in readers:
         reader.start()
 
-    deadline = time.monotonic() + timeout
-    timed_out = False
-    while process.poll() is None:
-        if output_exceeded.is_set():
-            break
-        if time.monotonic() >= deadline:
-            timed_out = True
-            break
-        time.sleep(0.01)
-
-    if output_exceeded.is_set() or timed_out:
+    def abort_child() -> None:
         if on_abort is not None:
             try:
                 on_abort()
@@ -255,6 +245,26 @@ def _capture_bounded(
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
+
+    deadline = time.monotonic() + timeout
+    timed_out = False
+    try:
+        while process.poll() is None:
+            if output_exceeded.is_set():
+                break
+            if time.monotonic() >= deadline:
+                timed_out = True
+                break
+            time.sleep(0.01)
+    except KeyboardInterrupt:
+        # Ctrl+C must not leave the Docker CLI/container running in the background.
+        abort_child()
+        for reader in readers:
+            reader.join(timeout=2)
+        raise
+
+    if output_exceeded.is_set() or timed_out:
+        abort_child()
 
     process.wait()
     for reader in readers:
