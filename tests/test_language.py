@@ -1,4 +1,10 @@
+import os
+import subprocess
+import sys
+import tempfile
+import time
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from doeakland.language import (
@@ -6,6 +12,7 @@ from doeakland.language import (
     DoeaklandSyntaxError,
     Interpreter,
     Parser,
+    _batch_command,
 )
 
 
@@ -15,6 +22,30 @@ class DoeaklandLanguageTests(unittest.TestCase):
         runtime = Interpreter(root=Path.cwd(), output=output.append)
         runtime.execute(source)
         return output
+
+    def test_direct_runtime_timeout_terminates_descendant_processes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            marker = root / "descendant-survived.txt"
+            child_code = (
+                "import time; "
+                "time.sleep(2); "
+                f"open({str(marker)!r}, 'w', encoding='utf-8').write('survived')"
+            )
+            parent_code = (
+                "import subprocess, sys, time; "
+                f"subprocess.Popen([sys.executable, '-c', {child_code!r}]); "
+                "time.sleep(30)"
+            )
+            (root / "parent.py").write_text(parent_code, encoding="utf-8")
+            runtime = Interpreter(root=root, output=lambda _: None)
+
+            with patch("doeakland.language.DIRECT_RUNTIME_TIMEOUT_SECONDS", 1):
+                with self.assertRaisesRegex(DoeaklandRuntimeError, "process tree was terminated"):
+                    runtime.execute('run python "parent.py"', filename=root / "main.doe")
+
+            time.sleep(2.5)
+            self.assertFalse(marker.exists(), "descendant process survived the runtime timeout")
 
     def test_variables_and_output(self):
         output = self.run_source('''
@@ -158,6 +189,28 @@ ut(or_result)
     def test_logical_right_operand_is_checked_when_evaluated(self):
         with self.assertRaisesRegex(DoeaklandRuntimeError, "requires bool operands"):
             self.run_source("let invalid-ru: bool = true && 1")
+
+    def test_batch_command_quotes_full_path(self):
+        target = Path("C:/Program Files/project/safe & file.cmd")
+        command = _batch_command(target)
+        self.assertEqual(command, f'cmd.exe /d /v:off /s /c ""{target}""')
+
+    def test_batch_command_rejects_percent_expansion_paths(self):
+        with self.assertRaisesRegex(DoeaklandRuntimeError, "containing '%'"):
+            _batch_command(Path("C:/project/%TEMP%/script.cmd"))
+
+    @unittest.skipUnless(os.name == "nt", "cmd.exe integration test is Windows-only")
+    def test_batch_command_treats_filename_metacharacters_as_literal(self):
+        with tempfile.TemporaryDirectory(prefix="doeakland & path ") as temporary:
+            script = Path(temporary) / "safe ^!& echo INJECTED.cmd"
+            script.write_text("@echo off\\necho SAFE_BATCH_EXECUTION\\n", encoding="utf-8")
+            result = subprocess.run(
+                _batch_command(script), cwd=temporary, capture_output=True,
+                text=True, timeout=10, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("SAFE_BATCH_EXECUTION", result.stdout)
+            self.assertNotIn("INJECTED", result.stdout)
 
     def test_return_outside_function_has_diagnostic(self):
         with self.assertRaisesRegex(DoeaklandRuntimeError, "outside a function"):

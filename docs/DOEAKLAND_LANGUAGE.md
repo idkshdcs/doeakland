@@ -168,7 +168,7 @@ run batch "scripts/build.bat"
 run powershell "scripts/deploy.ps1"
 ~~~
 
-This is a Doeakland run statement, not ZipLang's calcutol adapter syntax. It launches the installed runtime with a fixed argument contract. Batch necessarily executes through cmd.exe; PowerShell executes through pwsh or powershell.exe. These are process boundaries, not security sandboxes. They inherit the current user's permissions unless a separate OS sandbox is enabled. Never run untrusted scripts.
+This is a Doeakland run statement, not ZipLang's calcutol adapter syntax. It launches the installed runtime with a fixed argument contract. Batch necessarily executes through cmd.exe; its script path is passed as a quoted call target to cmd.exe, and paths containing `%` are rejected because cmd.exe expands percent variables. PowerShell executes through pwsh or powershell.exe. These are process boundaries, not security sandboxes. They inherit the current user's permissions unless a separate OS sandbox is enabled. Never run untrusted scripts.
 
 Python, Batch, and PowerShell are the only direct runtimes in this design. Do not bundle all language toolchains into the default install. ZipLang's existing calcutol adapters continue to support the separate Doeakland 0.202 registry languages (Python, Node.js, Java, C, C++, Go) without being silently migrated to the direct-runtime path.
 
@@ -220,3 +220,10 @@ Doeakland must not be called a stable general-purpose language until all of the 
 8. Windows and Linux CI; macOS CI for the supported Python path.
 
 The initial interpreter subset is implemented and tested. Doeakland is not yet a stable general-purpose language, and the production monthly token service has not shipped.
+
+
+## 9. Direct runtime process lifetime
+
+Direct Python, Batch, and PowerShell invocations run as child processes with the caller's permissions. Doeakland starts each invocation in a dedicated process group (or Windows process group) and applies a 30-second deadline. If the deadline expires, it terminates the process tree using the platform process-tree mechanism, waits for cleanup, and reports a controlled runtime diagnostic.
+
+This is process-lifetime control, not sandbox isolation. A child that deliberately detaches into a separate session, schedules an external task, or delegates work to another service may outlive the process group. Do not execute untrusted scripts with direct host runtimes; use an OS/container isolation boundary with restricted identity, filesystem, network, and resource limits.
