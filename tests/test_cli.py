@@ -1,6 +1,7 @@
 import hashlib
 import json
 import subprocess
+import time
 import tempfile
 import unittest
 import sys
@@ -93,8 +94,17 @@ class LibraryTests(unittest.TestCase):
             return process
 
         cleanup_calls = []
+        original_sleep = time.sleep
+        interrupt_pending = [True]
+
+        def interrupt_once(seconds):
+            if interrupt_pending[0]:
+                interrupt_pending[0] = False
+                raise KeyboardInterrupt
+            original_sleep(seconds)
+
         with patch("doeakland.cli.subprocess.Popen", side_effect=tracked_popen):
-            with patch("doeakland.cli.time.sleep", side_effect=KeyboardInterrupt):
+            with patch("doeakland.cli.time.sleep", side_effect=interrupt_once):
                 with self.assertRaises(KeyboardInterrupt):
                     _capture_bounded(
                         [sys.executable, "-c", code],
