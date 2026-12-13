@@ -41,6 +41,17 @@ class MemoryD1 {
   }
 }
 
+function memoryRateLimiter(limit) {
+  const counts = new Map();
+  return {
+    async limit({ key }) {
+      const count = (counts.get(key) || 0) + 1;
+      counts.set(key, count);
+      return { success: count <= limit };
+    },
+  };
+}
+
 async function fixture() {
   const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
   const privateKey = new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
@@ -50,6 +61,9 @@ async function fixture() {
     DOEAKLAND_ISSUER_PRIVATE_KEY: Buffer.from(privateKey).toString("base64"),
     DOEAKLAND_ISSUER_PUBLIC_KEY: Buffer.from(publicKey).toString("base64"),
     DOEAKLAND_ISSUER_ADMIN_TOKEN: "test-only-admin-secret",
+    ISSUE_RATE_LIMITER: memoryRateLimiter(5),
+    ISSUE_INSTALLATION_LIMITER: memoryRateLimiter(3),
+    VERIFY_RATE_LIMITER: memoryRateLimiter(30),
   };
 }
 function request(path, method = "GET", body, ip = "203.0.113.10", admin) {
@@ -109,11 +123,82 @@ test("rejects wrong product scope and missing admin secret", async () => {
   assert.equal(wrongProduct.status, 403);
 });
 
-test("serves health and public Ed25519 key", async () => {
+test("serves health and rate-limits public Ed25519 key retrieval per IP", async () => {
   const env = await fixture();
+  env.VERIFY_RATE_LIMITER = memoryRateLimiter(1);
   const health = await worker.fetch(request("/health"), env);
   assert.equal(health.status, 200);
+
   const publicKey = await worker.fetch(request("/api/keys/public-key"), env);
   assert.equal(publicKey.status, 200);
   assert.equal((await publicKey.json()).public_key, env.DOEAKLAND_ISSUER_PUBLIC_KEY);
+
+  const blocked = await worker.fetch(request("/api/keys/public-key"), env);
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.headers.get("retry-after"), "60");
+
+  const otherIp = await worker.fetch(request("/api/keys/public-key", "GET", undefined, "203.0.113.11"), env);
+  assert.equal(otherIp.status, 200);
+});
+
+test("rate-limits issue attempts per IP before authentication", async () => {
+  const env = await fixture();
+  env.ISSUE_RATE_LIMITER = memoryRateLimiter(1);
+  const body = {
+    product: "ziplang",
+    repository_url: "https://github.com/idkshdcs/ziplang",
+    installation_id: "test-installation-0003",
+  };
+
+  const first = await worker.fetch(request("/api/keys/issue", "POST", body), env);
+  assert.equal(first.status, 401);
+
+  const blocked = await worker.fetch(request("/api/keys/issue", "POST", body), env);
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.headers.get("retry-after"), "60");
+
+  const otherIp = await worker.fetch(request("/api/keys/issue", "POST", body, "203.0.113.12"), env);
+  assert.equal(otherIp.status, 401);
+});
+
+test("rate-limits issuance per product and installation across different IPs", async () => {
+  const env = await fixture();
+  env.ISSUE_INSTALLATION_LIMITER = memoryRateLimiter(1);
+  const body = {
+    product: "ziplang",
+    repository_url: "https://github.com/idkshdcs/ziplang",
+    installation_id: "test-installation-0004",
+  };
+
+  const first = await worker.fetch(request("/api/keys/issue", "POST", body, "203.0.113.20", "test-only-admin-secret"), env);
+  assert.equal(first.status, 200);
+
+  const blocked = await worker.fetch(request("/api/keys/reset", "POST", body, "203.0.113.21", "test-only-admin-secret"), env);
+  assert.equal(blocked.status, 429);
+});
+
+test("rejects oversized and non-JSON request bodies before parsing", async () => {
+  const env = await fixture();
+  const oversized = new Request("https://issuer.test/api/keys/verify", {
+    method: "POST",
+    headers: { "CF-Connecting-IP": "203.0.113.30", "content-type": "application/json" },
+    body: JSON.stringify({ token: "x".repeat(17 * 1024), product: "ziplang", installation_id: "test-installation" }),
+  });
+  const tooLarge = await worker.fetch(oversized, env);
+  assert.equal(tooLarge.status, 413);
+
+  const wrongType = new Request("https://issuer.test/api/keys/verify", {
+    method: "POST",
+    headers: { "CF-Connecting-IP": "203.0.113.30", "content-type": "text/plain" },
+    body: "{}",
+  });
+  const unsupported = await worker.fetch(wrongType, env);
+  assert.equal(unsupported.status, 415);
+});
+
+test("fails closed when a rate-limit binding is missing", async () => {
+  const env = await fixture();
+  delete env.VERIFY_RATE_LIMITER;
+  const response = await worker.fetch(request("/api/keys/public-key"), env);
+  assert.equal(response.status, 503);
 });
