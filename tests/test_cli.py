@@ -1,5 +1,6 @@
 import hashlib
 import json
+import subprocess
 import tempfile
 import unittest
 import sys
@@ -80,6 +81,30 @@ class LibraryTests(unittest.TestCase):
         code = "import sys; sys.stderr.write('x' * (1024 * 1024 + 1)); sys.stderr.flush()"
         with self.assertRaisesRegex(DoeaklandError, "output exceeded 1 MiB"):
             _capture_bounded([sys.executable, "-c", code], 5)
+
+    def test_bounded_capture_cleans_up_on_keyboard_interrupt(self):
+        code = "import time; time.sleep(30)"
+        original_popen = subprocess.Popen
+        processes = []
+
+        def tracked_popen(*args, **kwargs):
+            process = original_popen(*args, **kwargs)
+            processes.append(process)
+            return process
+
+        cleanup_calls = []
+        with patch("doeakland.cli.subprocess.Popen", side_effect=tracked_popen):
+            with patch("doeakland.cli.time.sleep", side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    _capture_bounded(
+                        [sys.executable, "-c", code],
+                        30,
+                        on_abort=lambda: cleanup_calls.append(True),
+                    )
+
+        self.assertEqual(cleanup_calls, [True])
+        self.assertEqual(len(processes), 1)
+        self.assertIsNotNone(processes[0].poll())
 
     def test_bounded_capture_enforces_timeout(self):
         with self.assertRaisesRegex(DoeaklandError, "timed out"):
