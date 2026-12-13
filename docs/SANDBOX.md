@@ -22,7 +22,7 @@ Images must already exist locally. Doeakland uses `docker run --pull=never`; it 
 - Input source is mounted read-only as one file.
 - 256 MiB memory, one CPU, 64 process limit, 128 MiB temporary filesystem.
 - All Linux capabilities dropped; `no-new-privileges`; non-root UID.
-- 1–60 second wall-clock timeout; stdout and stderr are limited to 1 MiB each when forwarded.
+- 1–60 second wall-clock timeout; stdout and stderr are streamed into bounded 1 MiB buffers, and the container is stopped if either stream exceeds its limit.
 - Go toolchain/module downloads disabled.
 
 The sandbox is only as strong as the host's Docker daemon, kernel, and container runtime configuration. Do not expose an unauthenticated Docker socket to untrusted users. This is defense-in-depth, not a formal proof against container escapes. C/C++ compilation occurs inside the container. No shell is invoked on the host; the C/C++ image's fixed in-container command is not derived from source text.
