@@ -133,7 +133,7 @@ try {
     def test_import_rejects_symbolic_links(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            outside = root.parent / (root.name + "-outside.doe")
+            outside = root / "target.doe"
             outside.write_text('ut("outside")', encoding="utf-8")
             try:
                 (root / "linked.doe").symlink_to(outside)
@@ -142,7 +142,6 @@ try {
             runtime = Interpreter(root=root, output=lambda _: None)
             with self.assertRaisesRegex(DoeaklandRuntimeError, "symbolic links"):
                 runtime.execute('imp "linked.doe"', filename=root / "main.doe")
-            outside.unlink(missing_ok=True)
 
     def test_import_rejects_oversized_file(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -158,7 +157,7 @@ try {
             for index in range(4):
                 (root / f"part{index}.doe").write_text("#" + ("x" * (1024 * 1024 - 1)), encoding="utf-8")
             (root / "extra.doe").write_text('ut("extra")', encoding="utf-8")
-            source = "\\n".join(f'imp "part{index}.doe"' for index in range(4)) + '\\nimp "extra.doe"'
+            source = "\n".join(f'imp "part{index}.doe"' for index in range(4)) + '\nimp "extra.doe"'
             runtime = Interpreter(root=root, output=lambda _: None)
             with self.assertRaisesRegex(DoeaklandRuntimeError, "total imported source exceeds 4 MiB"):
                 runtime.execute(source, filename=root / "main.doe")
@@ -168,7 +167,7 @@ try {
             root = Path(directory)
             for index in range(257):
                 (root / f"part{index}.doe").write_text("", encoding="utf-8")
-            source = "\\n".join(f'imp "part{index}.doe"' for index in range(257))
+            source = "\n".join(f'imp "part{index}.doe"' for index in range(257))
             runtime = Interpreter(root=root, output=lambda _: None)
             with self.assertRaisesRegex(DoeaklandRuntimeError, "file count limit exceeded"):
                 runtime.execute(source, filename=root / "main.doe")
