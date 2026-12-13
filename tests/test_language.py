@@ -1,4 +1,5 @@
 import unittest
+import tempfile
 from pathlib import Path
 
 from doeakland.language import (
@@ -127,6 +128,50 @@ try {
 }
 ''')
         self.assertEqual(output, ["DOE100"])
+
+
+    def test_import_rejects_symbolic_links(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            outside = root.parent / (root.name + "-outside.doe")
+            outside.write_text('ut("outside")', encoding="utf-8")
+            try:
+                (root / "linked.doe").symlink_to(outside)
+            except (OSError, NotImplementedError):
+                self.skipTest("symbolic links are unavailable")
+            runtime = Interpreter(root=root, output=lambda _: None)
+            with self.assertRaisesRegex(DoeaklandRuntimeError, "symbolic links"):
+                runtime.execute('imp "linked.doe"', filename=root / "main.doe")
+            outside.unlink(missing_ok=True)
+
+    def test_import_rejects_oversized_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "large.doe").write_text("#" + ("x" * (1024 * 1024)), encoding="utf-8")
+            runtime = Interpreter(root=root, output=lambda _: None)
+            with self.assertRaisesRegex(DoeaklandRuntimeError, "exceeds 1 MiB"):
+                runtime.execute('imp "large.doe"', filename=root / "main.doe")
+
+    def test_import_total_source_budget_is_enforced(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for index in range(4):
+                (root / f"part{index}.doe").write_text("#" + ("x" * (1024 * 1024 - 1)), encoding="utf-8")
+            (root / "extra.doe").write_text('ut("extra")', encoding="utf-8")
+            source = "\\n".join(f'imp "part{index}.doe"' for index in range(4)) + '\\nimp "extra.doe"'
+            runtime = Interpreter(root=root, output=lambda _: None)
+            with self.assertRaisesRegex(DoeaklandRuntimeError, "total imported source exceeds 4 MiB"):
+                runtime.execute(source, filename=root / "main.doe")
+
+    def test_import_count_budget_is_enforced(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for index in range(257):
+                (root / f"part{index}.doe").write_text("", encoding="utf-8")
+            source = "\\n".join(f'imp "part{index}.doe"' for index in range(257))
+            runtime = Interpreter(root=root, output=lambda _: None)
+            with self.assertRaisesRegex(DoeaklandRuntimeError, "file count limit exceeded"):
+                runtime.execute(source, filename=root / "main.doe")
 
     def test_zero_range_step_is_rejected(self):
         with self.assertRaises(DoeaklandRuntimeError):
