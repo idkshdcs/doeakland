@@ -11,6 +11,10 @@ from typing import Any
 VERSION = "0.202"
 MAX_STEPS = 100_000
 MAX_DEPTH = 64
+MAX_IMPORT_FILES = 256
+MAX_IMPORTED_FILE_BYTES = 1 * 1024 * 1024
+MAX_IMPORTED_TOTAL_BYTES = 4 * 1024 * 1024
+MAX_IMPORT_DEPTH = 64
 TOKEN = re.compile(
     r'(?P<space>\s+)|(?P<comment>\#[^\n]*)|'
     r'(?P<string>"(?:\\.|[^"\\])*")|(?P<number>\d+(?:\.\d+)?)|'
@@ -226,6 +230,8 @@ class Interpreter:
         self.steps = 0
         self.depth = 0
         self.loaded: set[Path] = set()
+        self.imported_bytes = 0
+        self.import_depth = 0
         self._env_types: dict[int, dict[str, str]] = {}
 
     def tick(self, line: int) -> None:
@@ -296,13 +302,45 @@ class Interpreter:
             elif kind == "return":
                 raise _Return(self._eval(s[1], env, file))
             elif kind == "import":
-                target = (file.parent / s[1]).resolve()
+                candidate = file.parent / s[1]
+                try:
+                    relative = candidate.absolute().relative_to(self.root)
+                except ValueError as exc:
+                    raise DoeaklandRuntimeError(f"DOE105 {s[2]}: import escapes project root") from exc
+                current = self.root
+                for part in relative.parts:
+                    current = current / part
+                    if current.is_symlink():
+                        raise DoeaklandRuntimeError(f"DOE125 {s[2]}: symbolic links are not allowed in imports")
+                target = candidate.resolve()
                 if target != self.root and self.root not in target.parents:
                     raise DoeaklandRuntimeError(f"DOE105 {s[2]}: import escapes project root")
                 if target.suffix != ".doe" or not target.is_file():
                     raise DoeaklandRuntimeError(f"DOE106 {s[2]}: import must name an existing .doe file")
                 if target not in self.loaded:
-                    self.loaded.add(target); self._exec(Parser(target.read_text(encoding="utf-8")).parse(), env, target)
+                    if len(self.loaded) >= MAX_IMPORT_FILES:
+                        raise DoeaklandRuntimeError(f"DOE126 {s[2]}: imported file count limit exceeded")
+                    size = target.stat().st_size
+                    if size > MAX_IMPORTED_FILE_BYTES:
+                        raise DoeaklandRuntimeError(f"DOE127 {s[2]}: imported file exceeds 1 MiB")
+                    if self.imported_bytes + size > MAX_IMPORTED_TOTAL_BYTES:
+                        raise DoeaklandRuntimeError(f"DOE128 {s[2]}: total imported source exceeds 4 MiB")
+                    if self.import_depth >= MAX_IMPORT_DEPTH:
+                        raise DoeaklandRuntimeError(f"DOE129 {s[2]}: import nesting limit exceeded")
+                    content = target.read_bytes()
+                    if len(content) > MAX_IMPORTED_FILE_BYTES or self.imported_bytes + len(content) > MAX_IMPORTED_TOTAL_BYTES:
+                        raise DoeaklandRuntimeError(f"DOE128 {s[2]}: imported source changed beyond its size budget")
+                    try:
+                        imported_source = content.decode("utf-8")
+                    except UnicodeDecodeError as exc:
+                        raise DoeaklandRuntimeError(f"DOE130 {s[2]}: imported source must be UTF-8") from exc
+                    self.loaded.add(target)
+                    self.imported_bytes += len(content)
+                    self.import_depth += 1
+                    try:
+                        self._exec(Parser(imported_source).parse(), env, target)
+                    finally:
+                        self.import_depth -= 1
             elif kind == "run":
                 self._run(s[1], s[2], file, s[3])
             elif kind == "try":
